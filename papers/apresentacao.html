@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Apresentação do TG TreeSHAP</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="apresentacao.css">
+</head>
+<body>
+
+<!-- 1 -->
+<section class="slide capa" id="capa">
+  <p class="instituicao">Faculdade de Tecnologia de São José dos Campos<br>FATEC Professor Jessen Vidal</p>
+  <div class="capa-titulo">
+    <div class="motivo"><i></i><i></i><i></i></div>
+    <h1>Custo do TreeSHAP em um sistema de detecção de intrusão em rede</h1>
+    <p class="subtitulo">Estratégias de explicação, latência e cobertura</p>
+  </div>
+  <div class="capa-rodape">
+    <div>
+      <p class="autor">Pedro Felipe Sousa Garcia</p>
+      <p class="secundario">Orientador: Prof. Me. José Walmir Gonçalves Duque</p>
+    </div>
+    <p class="secundario" style="text-align: right">Trabalho de Graduação<br>Tecnologia em Análise e Desenvolvimento de Sistemas<br>São José dos Campos, 2026</p>
+  </div>
+</section>
+
+<!-- 2 -->
+<section class="slide" id="contexto">
+  <header>
+    <p class="capitulo"><b>1</b>Introdução</p>
+    <h2>Contexto e problema</h2>
+  </header>
+  <div class="corpo">
+    <div>
+      <div class="pipeline">
+        <div class="etapa"><b>Tráfego</b><span>pacotes da rede</span></div>
+        <i class="seta"></i>
+        <div class="etapa"><b>Fluxos</b><span>80 atributos cada</span></div>
+        <i class="seta"></i>
+        <div class="etapa escura"><b>Classificador</b><span>Random Forest ou XGBoost</span></div>
+        <i class="seta"></i>
+        <div class="etapa"><b>Classe</b><span>benigno ou ataque</span></div>
+        <div class="ramo"><b>+ TreeSHAP:</b> contribuição de cada atributo para a classificação</div>
+      </div>
+      <ul class="lista">
+        <li>Modelos de árvores têm bom desempenho em dados tabulares, mas combinam muitas árvores: o caminho de decisão não explica a previsão <span class="cit">(LUNDBERG et al., 2020)</span>.</li>
+        <li>Sem explicação, o analista de segurança tem dificuldade para validar alertas e investigar falsos positivos.</li>
+        <li>O TreeSHAP é uma segunda operação por fluxo, além da inferência. Pode atrasar a entrega da classificação, encher filas e, em carga alta, levar a descartes.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- 3 -->
+<section class="slide" id="pergunta">
+  <header>
+    <p class="capitulo"><b>1</b>Introdução</p>
+    <h2>Pergunta, hipótese e objetivos</h2>
+  </header>
+  <div class="corpo grade" style="grid-template-columns: 1fr 1fr; row-gap: 1.75rem">
+    <div class="cartao pergunta">
+      <p class="rotulo">Pergunta</p>
+      <p class="texto">É viável gerar explicações TreeSHAP durante a operação de um NIDS sem que a latência de classificação passe de 1&nbsp;s no p95 e de 2&nbsp;s no p99?</p>
+    </div>
+    <div>
+      <p class="rotulo">Hipótese</p>
+      <ol class="numerada">
+        <li>A explicação acrescenta um custo que varia com a estratégia de explicação e com a carga.</li>
+        <li>Explicar só alguns fluxos, ou fora do caminho da classificação, reduz esse custo, com custos diferentes em latência, uso de recursos e cobertura explicativa.</li>
+      </ol>
+    </div>
+    <div style="grid-column: 1 / -1">
+      <p class="rotulo">Objetivo geral</p>
+      <p>Medir o custo de gerar explicações TreeSHAP num NIDS em operação, em latência, uso de recursos e cobertura explicativa, sob níveis de carga controlados.</p>
+      <ol class="passos">
+        <li>Treinar Random Forest e XGBoost com o Improved CIC-IDS2017</li>
+        <li>Implementar um NIDS com quatro estratégias de explicação</li>
+        <li>Emular uma rede com carga controlada, sem alterar os fluxos</li>
+        <li>Medir latências, uso de recursos, descartes e cobertura</li>
+        <li>Determinar as combinações em que explicar é viável</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- 4 -->
+<section class="slide" id="treeshap">
+  <header>
+    <p class="capitulo"><b>2</b>Fundamentação técnica</p>
+    <h2>Valores de Shapley e TreeSHAP</h2>
+  </header>
+  <div class="corpo grade" style="grid-template-columns: 1.5fr 1fr">
+    <div class="pilha">
+      <p>Os valores de Shapley repartem a saída do classificador entre os atributos da entrada explicada <span class="cit">(LUNDBERG et al., 2020)</span>.</p>
+      <div class="equacao">
+        <span class="termo">saída explicada</span> = <span class="termo">valor de referência</span> +
+        <span class="termo phi">φ<sub>1</sub></span> + <span class="termo phi">φ<sub>2</sub></span> + ⋯ + <span class="termo phi">φ<sub>80</sub></span>
+      </div>
+      <p class="legenda">φ<sub>i</sub> é a contribuição do atributo <i>i</i>. Pela acurácia local, as contribuições somadas ao valor de referência reproduzem a saída explicada.</p>
+      <div class="custos">
+        <div class="cartao">
+          <p class="rotulo">Cálculo exato</p>
+          <p class="grande">2<sup>80</sup></p>
+          <p class="pequeno secundario">subconjuntos de atributos conhecidos</p>
+        </div>
+        <div class="cartao">
+          <p class="rotulo">TreeSHAP</p>
+          <p class="grande">O(T·L·D²)</p>
+          <p class="pequeno secundario">T árvores, L folhas e D profundidade</p>
+        </div>
+      </div>
+    </div>
+    <div class="pilha">
+      <p class="rotulo">Duas variantes</p>
+      <div class="variante usada">
+        <h3>Path-dependent <small>usada neste trabalho</small></h3>
+        <p>Num atributo desconhecido, segue os dois ramos, ponderados pela cobertura do nó. Dispensa conjunto de referência: o custo depende só da estrutura das árvores.</p>
+      </div>
+      <div class="variante">
+        <h3>Interventional</h3>
+        <p>Substitui o atributo pelos valores de um conjunto de referência. O custo cresce com o tamanho desse conjunto, um parâmetro arbitrário.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 5 -->
+<section class="slide" id="latencia">
+  <header>
+    <p class="capitulo"><b>2</b>Fundamentação técnica</p>
+    <h2>Latência num NIDS</h2>
+  </header>
+  <div class="corpo">
+    <div class="definicoes">
+      <div class="cartao"><p class="formula">t₂ − t₁</p><p>Tempo de inferência</p><small>duração da chamada ao classificador</small></div>
+      <div class="cartao"><p class="formula">t₃ − t₀</p><p>Latência de classificação</p><small>do fim da extração até a classificação ficar disponível</small></div>
+      <div class="cartao"><p class="formula">t₄ − t₀</p><p>Latência de explicação</p><small>do fim da extração até a explicação ficar disponível</small></div>
+      <div class="cartao"><p class="formula">Δ Sem XAI</p><p>Sobrecarga de latência</p><small>diferença para o Sem XAI, com a mesma carga e o mesmo classificador</small></div>
+    </div>
+    <div class="tipos">
+      <span><i class="amostra espera"></i>espera antes do processo classificador</span>
+      <span><i class="amostra inferencia"></i>inferência</span>
+      <span><i class="amostra explicacao"></i>explicação</span>
+      <span><i class="amostra fila"></i>espera na fila de explicações</span>
+    </div>
+    <div class="lt">
+      <span></span>
+      <div class="eixo"><span style="--t:0">0 = t₀</span><span style="--t:5">5</span><span style="--t:10">10</span><span style="--t:15">15</span><span style="--t:20">20</span><span style="--t:25">25 ms</span></div>
+      <span class="cab">Latência de classificação</span>
+      <span class="cab">Latência de explicação</span>
+      <span class="cab">Sobrecarga de latência</span>
+
+      <span class="nome"><i class="chip" style="--cor: var(--sem-xai)"></i>Sem XAI</span>
+      <div class="trilha">
+        <span class="seg espera" style="--i:0; --d:3">3</span>
+        <span class="seg inferencia" style="--i:3; --d:5">5</span>
+        <span class="marco" style="--t:8">t₃</span>
+      </div>
+      <span class="valor">8 ms</span><span class="valor vazio">—</span><span class="valor vazio">—</span>
+
+      <span class="nome"><i class="chip" style="--cor: var(--sincrono-total)"></i>Síncrono total</span>
+      <div class="trilha">
+        <span class="seg espera" style="--i:0; --d:3">3</span>
+        <span class="seg inferencia" style="--i:3; --d:5">5</span>
+        <span class="seg explicacao" style="--i:8; --d:7">7</span>
+        <span class="marco" style="--t:15">t₃ = t₄</span>
+      </div>
+      <span class="valor">15 ms</span><span class="valor">15 ms</span><span class="valor">7 ms</span>
+
+      <span class="nome"><i class="chip" style="--cor: var(--assincrono)"></i>Assíncrono</span>
+      <div class="trilha dupla">
+        <span class="seg espera" style="--i:0; --d:3">3</span>
+        <span class="seg inferencia" style="--i:3; --d:5">5</span>
+        <span class="marco" style="--t:8">t₃</span>
+        <span class="seg fila abaixo" style="--i:8; --d:10">10</span>
+        <span class="seg explicacao abaixo" style="--i:18; --d:7">7</span>
+        <span class="marco abaixo" style="--t:25">t₄</span>
+      </div>
+      <span class="valor">8 ms</span><span class="valor">25 ms</span><span class="valor">0 ms</span>
+    </div>
+    <p class="nota-rodape">Valores ilustrativos. A definição de latência de detecção proposta por Dash e Acken (2026) não inclui a explicação; por isso o NIDS marca t₀ a t₄ em cada fluxo.</p>
+  </div>
+</section>
+
+<!-- 6 -->
+<section class="slide" id="relacionados">
+  <header>
+    <p class="capitulo"><b>2</b>Fundamentação técnica</p>
+    <h2>Trabalhos relacionados</h2>
+  </header>
+  <div class="corpo">
+    <table class="tabela" style="font-size: 1rem">
+      <colgroup><col style="width: 24%"><col style="width: 50%"><col style="width: 26%"></colgroup>
+      <thead><tr><th>Trabalho</th><th>O que mede</th><th>Condição da medida</th></tr></thead>
+      <tbody>
+        <tr><th>Bertoli et al. (2020)</th><td>Árvore de decisão contra varreduras TCP num Raspberry Pi: F1 de 0,96 no dataset, mas 68% dos ataques detectados no sistema</td><td>Sistema em funcionamento, sem explicações</td></tr>
+        <tr><th>Nugraha, Jnanashree e Bauschert (2025)</th><td>TreeSHAP num classificador XGBoost: de 0,02 a 0,08&nbsp;s por explicação</td><td>Chamada isolada</td></tr>
+        <tr><th>Tolay (2026)</th><td>TreeSHAP em Random Forest e XGBoost, em lotes de 1 a 5.000 registros, e a economia de explicar só parte das previsões</td><td>Chamada isolada</td></tr>
+        <tr><th>Le et al. (2026)</th><td>Sete ações de explicação, escolhidas pela pressão de pacotes e pela dívida de explicações</td><td>Custos simulados, como pesos normalizados</td></tr>
+        <tr class="este"><th>Este trabalho</th><td>Latência de classificação e de explicação de cada fluxo, nas quatro estratégias e com dois classificadores</td><td>NIDS numa rede emulada, sob carga controlada</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- 7 -->
+<section class="slide" id="arquitetura">
+  <header>
+    <p class="capitulo"><b>3</b>Desenvolvimento</p>
+    <h2>Arquitetura do sistema</h2>
+  </header>
+  <div class="corpo">
+    <svg class="arq" viewBox="0 0 1168 332" role="img" aria-label="O host 1 reproduz cópias do trecho de captura pelo enlace virtual. No host 2, o extrator forma os fluxos, a fila de saída do extrator os entrega pelo pipe ao processo classificador, que escreve no canal de saída do NIDS. No Assíncrono, a solicitação de explicação vai para a fila de explicações pendentes e o processo explicador gera a explicação.">
+      <defs>
+        <marker id="ponta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+          <path d="M0,0 L10,5 L0,10 z" fill="#52514e"/>
+        </marker>
+      </defs>
+
+      <rect class="host" x="1" y="30" width="170" height="270" rx="12"/>
+      <text class="t" x="18" y="60">Host 1</text>
+      <text x="18" y="82">tcpreplay-edit 4.6.2</text>
+      <text x="18" y="100">velocidade original</text>
+      <rect class="copia" x="18" y="116" width="136" height="28" rx="6"/>
+      <text x="30" y="135">cópia 1</text>
+      <rect class="copia" x="18" y="150" width="136" height="28" rx="6"/>
+      <text x="30" y="169">cópia 2</text>
+      <circle cx="86" cy="188" r="1.8" fill="#82817a"/>
+      <circle cx="86" cy="196" r="1.8" fill="#82817a"/>
+      <circle cx="86" cy="204" r="1.8" fill="#82817a"/>
+      <rect class="copia" x="18" y="214" width="136" height="28" rx="6"/>
+      <text x="30" y="233">cópia n</text>
+      <text x="18" y="278" style="font-size: 12px">carga = nº de cópias</text>
+
+      <path class="ligacao" d="M171,116 H266" marker-end="url(#ponta)"/>
+      <text x="210" y="94" text-anchor="middle" style="font-size: 12px">enlace</text>
+      <text x="210" y="108" text-anchor="middle" style="font-size: 12px">virtual</text>
+
+      <rect class="host" x="250" y="1" width="916" height="328" rx="14"/>
+      <text class="t" x="270" y="32">Host 2: NIDS</text>
+
+      <rect class="caixa" x="270" y="56" width="186" height="120" rx="8"/>
+      <text class="t" x="284" y="84">Extrator</text>
+      <text x="284" y="108">Java, CICFlowMeter</text>
+      <text x="284" y="126">corrigido</text>
+      <text x="284" y="150">fluxos e 80 atributos</text>
+
+      <path class="ligacao" d="M456,116 H504" marker-end="url(#ponta)"/>
+      <text class="marca" x="480" y="106" text-anchor="middle">t₀</text>
+
+      <rect class="caixa fila" x="506" y="56" width="156" height="120" rx="8"/>
+      <text class="t" x="520" y="84">Fila de saída</text>
+      <text class="t" x="520" y="102">do extrator</text>
+      <text x="520" y="128">até 10.000</text>
+      <text x="520" y="146">fluxos</text>
+
+      <path class="ligacao" d="M662,116 H710" marker-end="url(#ponta)"/>
+      <text x="686" y="106" text-anchor="middle">pipe</text>
+
+      <rect class="caixa escura" x="712" y="56" width="210" height="120" rx="8"/>
+      <text class="t branco" x="726" y="82">Processo</text>
+      <text class="t branco" x="726" y="100">classificador</text>
+      <text class="claro" x="726" y="124">Python, 1 thread</text>
+      <text class="claro" x="726" y="144">inferência: t₁ → t₂</text>
+      <text class="claro" x="726" y="164">explicação, se síncrona</text>
+
+      <path class="ligacao" d="M922,116 H970" marker-end="url(#ponta)"/>
+      <text class="marca" x="946" y="106" text-anchor="middle">t₃</text>
+
+      <rect class="caixa" x="972" y="56" width="180" height="120" rx="8"/>
+      <text class="t" x="986" y="82">Canal de saída</text>
+      <text class="t" x="986" y="100">do NIDS</text>
+      <text x="986" y="124">classificação</text>
+      <text x="986" y="144">disponível</text>
+
+      <rect class="regiao" x="700" y="208" width="460" height="112" rx="12"/>
+      <text class="roxo" x="688" y="272" text-anchor="end">só no Assíncrono</text>
+
+      <path class="ligacao" d="M817,176 V222" marker-end="url(#ponta)"/>
+      <text x="827" y="204">solicitação</text>
+
+      <rect class="caixa fila" x="712" y="226" width="210" height="84" rx="8"/>
+      <text class="t" x="726" y="252">Fila de explicações</text>
+      <text class="t" x="726" y="270">pendentes</text>
+      <text x="726" y="294">até 10.000 solicitações</text>
+
+      <path class="ligacao" d="M922,268 H970" marker-end="url(#ponta)"/>
+
+      <rect class="caixa expl" x="972" y="226" width="180" height="84" rx="8"/>
+      <text class="t" x="986" y="252">Processo</text>
+      <text class="t" x="986" y="270">explicador</text>
+      <text x="986" y="294">outro núcleo · t₄</text>
+    </svg>
+    <div class="crisp" style="margin-top: 1.25rem">
+      <p class="rotulo">Processo de desenvolvimento: CRISP-DM <span class="cit">(CHAPMAN et al., 2000)</span></p>
+      <ol>
+        <li>Entendimento do negócio</li>
+        <li>Entendimento dos dados</li>
+        <li>Preparação dos dados</li>
+        <li>Modelagem</li>
+        <li>Avaliação</li>
+        <li class="atual">Implantação<small>NIDS, estratégias, rede emulada e medições sob carga</small></li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- 8 -->
+<section class="slide" id="dados">
+  <header>
+    <p class="capitulo"><b>3</b>Desenvolvimento</p>
+    <h2>Dados, classificadores e TreeSHAP</h2>
+  </header>
+  <div class="corpo grade" style="grid-template-columns: 1fr 1.1fr">
+    <div>
+      <p class="rotulo">Improved CIC-IDS2017 <span class="cit">(LIU et al., 2022)</span></p>
+      <p class="destaque-num"><b>2.099.976</b> fluxos em 5 dias de tráfego de laboratório</p>
+      <div class="barra-prop">
+        <span class="claro" style="--p: 75.93">benigno 75,93%</span>
+        <span class="escuro" style="--p: 24.07">ataque 24,07%</span>
+      </div>
+      <p class="legenda" style="margin-bottom: 1.25rem">Os fluxos Attempted, sem comportamento malicioso, contam como benignos.</p>
+      <div class="barra-prop">
+        <span class="escuro" style="--p: 70">treino 70%</span>
+        <span class="medio" style="--p: 15">validação</span>
+        <span class="claro" style="--p: 15">teste</span>
+      </div>
+      <p class="legenda" style="margin-bottom: 1.25rem">Divisão por grupos de registros idênticos, estratificada pelos 27 rótulos originais.</p>
+      <ul class="lista pequeno">
+        <li>Fora dos atributos: endereços, portas e instante, para não aprender as máquinas e os horários do laboratório.</li>
+        <li>Também fora: os dois comprimentos de cabeçalho, gravados em inteiros de 16 bits e diferentes do que o extrator calcula.</li>
+      </ul>
+    </div>
+    <div>
+      <table class="tabela">
+        <thead><tr><th></th><th>Random Forest</th><th>XGBoost</th></tr></thead>
+        <tbody>
+          <tr><th>Biblioteca</th><td>scikit-learn 1.9.1</td><td>XGBoost 3.4.1</td></tr>
+          <tr><th>Árvores</th><td>100</td><td>100</td></tr>
+          <tr><th>Profundidade máxima</th><td>12</td><td>6</td></tr>
+          <tr><th>Saída explicada</th><td>probabilidade de ataque</td><td>escore em log-odds</td></tr>
+          <tr><th>Cálculo do TreeSHAP</th><td>extensão em C do shap</td><td>TreeSHAP do XGBoost</td></tr>
+        </tbody>
+      </table>
+      <ul class="lista pequeno" style="margin-top: 1.25rem">
+        <li>Configuração escolhida entre três pelo maior F1 na validação. Limiar de classificação de 0,5.</li>
+        <li>Modelos congelados antes de abrir o teste: todas as estratégias usam os mesmos classificadores.</li>
+        <li>shap 0.54.1, variante path-dependent, sem alterações.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- 9 -->
+<section class="slide" id="estrategias">
+  <header>
+    <p class="capitulo"><b>3</b>Desenvolvimento</p>
+    <h2>Estratégias de explicação</h2>
+  </header>
+  <div class="corpo">
+    <div class="estrategias">
+      <article class="estrategia">
+        <h3><i class="chip" style="--cor: var(--sem-xai)"></i>Sem XAI</h3>
+        <div class="mini">
+          <span class="seg inferencia" style="--i:0; --d:12"></span>
+          <span class="entrega" style="--t:12">entrega</span>
+        </div>
+        <p>A classificação é entregue sem explicação.</p>
+        <p class="secundario">É a referência da sobrecarga de latência.</p>
+      </article>
+      <article class="estrategia">
+        <h3><i class="chip" style="--cor: var(--sincrono-total)"></i>Síncrono total</h3>
+        <div class="mini">
+          <span class="seg inferencia" style="--i:0; --d:12"></span>
+          <span class="seg explicacao" style="--i:12; --d:18"></span>
+          <span class="entrega" style="--t:30">entrega</span>
+        </div>
+        <p>Todo fluxo é explicado antes da entrega da classificação.</p>
+        <p class="secundario">t₃ = t₄.</p>
+      </article>
+      <article class="estrategia">
+        <h3><i class="chip" style="--cor: var(--cond-prob)"></i><i class="chip" style="--cor: var(--cond-inc)"></i>Síncrono condicional</h3>
+        <div class="mini">
+          <span class="seg inferencia" style="--i:0; --d:12"></span>
+          <span class="seg explicacao talvez" style="--i:12; --d:18"></span>
+          <span class="entrega" style="--t:30">entrega</span>
+        </div>
+        <p>Só os fluxos selecionados são explicados antes da entrega. Com p = probabilidade de ataque:</p>
+        <ul class="lista">
+          <li><b>probabilidade:</b> p ≥ 0,5</li>
+          <li><b>incerteza:</b> 0,1 ≤ p ≤ 0,9</li>
+        </ul>
+      </article>
+      <article class="estrategia">
+        <h3><i class="chip" style="--cor: var(--assincrono)"></i>Assíncrono</h3>
+        <div class="mini">
+          <span class="seg inferencia" style="--i:0; --d:12"></span>
+          <span class="entrega" style="--t:12">entrega</span>
+          <span class="seg fila abaixo" style="--i:12; --d:14"></span>
+          <span class="seg explicacao abaixo" style="--i:26; --d:18"></span>
+        </div>
+        <p>A classificação é entregue sem esperar. A solicitação vai para a fila de explicações pendentes.</p>
+        <p class="secundario">Um processo explicador, em outro núcleo, gera a explicação.</p>
+      </article>
+    </div>
+    <div class="tres">
+      <div class="cartao">
+        <h3>Cinco configurações</h3>
+        <p>O condicional entra com cada critério: as quatro estratégias formam cinco configurações de explicação.</p>
+      </div>
+      <div class="cartao">
+        <h3>Critério de incerteza</h3>
+        <p>Na validação, selecionou 0,21% dos registros no RF e 0,04% no XGBoost, com 187 de 204 e 15 de 32 erros de classificação.</p>
+      </div>
+      <div class="cartao">
+        <h3>Filas limitadas</h3>
+        <p>Até 10.000 itens. O fluxo ou a solicitação que encontra a fila cheia é descartado e contado.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 10 -->
+<section class="slide" id="ambiente">
+  <header>
+    <p class="capitulo"><b>3</b>Desenvolvimento</p>
+    <h2>Ambiente emulado e matriz experimental</h2>
+  </header>
+  <div class="corpo grade" style="grid-template-columns: 1fr 1fr">
+    <div>
+      <p class="rotulo">Carga: cópias simultâneas do trecho</p>
+      <div class="copias">
+        <span>1 cópia</span>
+        <div class="faixas"><i class="original"></i></div>
+        <span>2 cópias</span>
+        <div class="faixas"><i class="original"></i><i></i></div>
+        <span>4 cópias</span>
+        <div class="faixas"><i class="original"></i><i></i><i></i><i></i></div>
+        <div class="escala"><span>0</span><span>20 min</span></div>
+      </div>
+      <div class="tipos" style="margin: -.5rem 0 1rem">
+        <span><i class="amostra inferencia"></i>cópia 1, endereços originais</span>
+        <span><i class="amostra" style="background: var(--eixo)"></i>demais cópias, endereços IPv4 próprios</span>
+      </div>
+      <ul class="lista pequeno">
+        <li>Mininet com 2 hosts ligados diretamente; tcpreplay-edit na velocidade original; GRO desligada.</li>
+        <li>Trecho de terça-feira, 12:10 a 12:30 UTC: 3.706.151 pacotes e 24.413 fluxos, 689 de ataque (FTP-Patator).</li>
+        <li>Cada fluxo de cada cópia tem os mesmos 80 atributos. Acelerar mudaria os atributos: com intervalos ÷ 2, só 8 fluxos mantiveram os atributos temporais.</li>
+        <li>Intel Core i5-1334U, com classificador e explicador em núcleos de desempenho diferentes.</li>
+      </ul>
+    </div>
+    <div>
+      <p class="rotulo">Matriz experimental</p>
+      <div class="matriz">
+        <div><b>2</b><span>classificadores</span></div><i>×</i>
+        <div><b>5</b><span>configurações</span></div><i>×</i>
+        <div><b>3</b><span>cargas</span></div><i>×</i>
+        <div><b>3</b><span>repetições</span></div><i>=</i>
+        <div class="total"><b>90</b><span>execuções</span></div>
+      </div>
+      <p class="rotulo">Uma execução é viável quando</p>
+      <ol class="numerada">
+        <li>a latência de classificação fica em até 1&nbsp;s no p95 e 2&nbsp;s no p99;</li>
+        <li>nenhum fluxo é descartado na fila de saída do extrator;</li>
+        <li>no Assíncrono, a fila de explicações se estabiliza ou esvazia.</li>
+      </ol>
+      <p class="legenda">Uma combinação é viável quando as suas 3 execuções são viáveis. Os limites vieram de um piloto de 16 execuções. Cada execução leva cerca de 23 minutos.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 11 -->
+<section class="slide" id="deteccao">
+  <header>
+    <p class="capitulo"><b>4</b>Resultados</p>
+    <h2>Desempenho de detecção e custo isolado</h2>
+  </header>
+  <div class="corpo grade" style="grid-template-columns: 1fr 1.05fr">
+    <div>
+      <p class="rotulo">Detecção no teste: 314.993 registros</p>
+      <table class="tabela">
+        <thead><tr><th>Medida</th><th class="num">Random Forest</th><th class="num">XGBoost</th></tr></thead>
+        <tbody>
+          <tr><th>Acurácia</th><td class="num">0,999194</td><td class="num">0,999746</td></tr>
+          <tr><th>Precisão</th><td class="num">0,999974</td><td class="num">0,999881</td></tr>
+          <tr><th>Recall</th><td class="num">0,996676</td><td class="num">0,999064</td></tr>
+          <tr><th>F1</th><td class="num">0,998322</td><td class="num">0,999472</td></tr>
+          <tr><th>Taxa de falsos positivos</th><td class="num">0,000008</td><td class="num">0,000038</td></tr>
+          <tr><th>ROC-AUC</th><td class="num">0,999999</td><td class="num">0,999994</td></tr>
+          <tr><th>Falsos negativos</th><td class="num">252</td><td class="num">71</td></tr>
+          <tr><th>Falsos positivos</th><td class="num">2</td><td class="num">9</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div>
+      <p class="rotulo">Custo isolado: média de 50.000 chamadas, em ms</p>
+      <div class="tipos">
+        <span><i class="amostra inferencia"></i>inferência</span>
+        <span><i class="amostra explicacao"></i>explicação</span>
+      </div>
+      <div class="barras">
+        <span class="modelo">Random Forest</span>
+        <span class="tipo">Inferência</span><span class="faixa"><span class="barra inferencia" style="--v: 4.895"></span><span class="valor">4,9</span></span>
+        <span class="tipo">Explicação</span><span class="faixa"><span class="barra explicacao" style="--v: 7.395"></span><span class="valor">7,4</span></span>
+        <span class="modelo">XGBoost</span>
+        <span class="tipo">Inferência</span><span class="faixa"><span class="barra inferencia" style="--v: 0.182"></span><span class="valor">0,18</span></span>
+        <span class="tipo">Explicação</span><span class="faixa"><span class="barra explicacao" style="--v: 0.434"></span><span class="valor">0,43</span></span>
+      </div>
+      <ul class="lista pequeno" style="margin-top: 1.25rem">
+        <li>A explicação do XGBoost foi 17 vezes mais rápida que a do Random Forest, com implementações diferentes do TreeSHAP.</li>
+        <li>No Random Forest, um núcleo atende cerca de 200 fluxos/s só classificando e cerca de 80 fluxos/s classificando e explicando. No XGBoost, os dois passam de 1.000 fluxos/s.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- 12 -->
+<section class="slide" id="resultado-latencia">
+  <header>
+    <p class="capitulo"><b>4</b>Resultados</p>
+    <h2>Latência de classificação por estratégia e carga</h2>
+  </header>
+  <div class="corpo grade" style="grid-template-columns: 57rem 1fr; gap: 2rem">
+    <figure class="figura">
+      <div class="recorte" style="aspect-ratio: 2250 / 935">
+        <img src="figuras/latencia-classificacao.png" alt="p95 da latência de classificação por nível de carga, para cada configuração, no Random Forest e no XGBoost">
+      </div>
+      <figcaption class="legenda">p95 da latência de classificação, em ms. Ponto: mediana das 3 execuções; barra: mínimo a máximo; eixo logarítmico. Fonte: elaborada pelo autor.</figcaption>
+    </figure>
+    <ul class="conclusoes">
+      <li><b>XGBoost</b>mediana do p95 entre 9,2 e 359 ms em todas as combinações.</li>
+      <li><b>Random Forest, 1 cópia</b>de 110 a 237 ms; no Síncrono total, 6,3 s.</li>
+      <li><b>Random Forest, 2 e 4 cópias</b>acima de 4 s em todas as configurações, inclusive no Sem XAI.</li>
+      <li><b>Descartes</b>só no Síncrono total do RF com 4 cópias: de 11,7% a 21,2% dos fluxos.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- 13 -->
+<section class="slide" id="explicacoes">
+  <header>
+    <p class="capitulo"><b>4</b>Resultados</p>
+    <h2>Explicações: latência, fila e cobertura</h2>
+  </header>
+  <div class="corpo">
+    <figure class="figura">
+      <div class="recorte" style="aspect-ratio: 2250 / 642">
+        <img src="figuras/fila-explicacoes.png" style="margin-top: -55.556%" alt="Tamanho da fila de explicações pendentes ao longo das execuções do Assíncrono com 4 cópias, no Random Forest e no XGBoost">
+      </div>
+      <figcaption class="legenda">Fila de explicações pendentes no Assíncrono com 4 cópias, nas 3 execuções, pelo tempo desde o primeiro fluxo emitido, em s. Fonte: elaborada pelo autor.</figcaption>
+    </figure>
+    <div class="tres" style="margin-top: .75rem">
+      <div class="cartao">
+        <h3><i class="chip" style="--cor: var(--cond-prob)"></i><i class="chip" style="--cor: var(--cond-inc)"></i>Síncrono condicional</h3>
+        <p>Explicou 2,8% dos fluxos pela probabilidade e 0,1% pela incerteza, como a proporção de ataques do trecho.</p>
+      </div>
+      <div class="cartao">
+        <h3><i class="chip" style="--cor: var(--assincrono)"></i>Assíncrono, XGBoost</h3>
+        <p>Até 30 solicitações na fila; p95 da explicação menos de 2 ms acima do p95 da classificação.</p>
+      </div>
+      <div class="cartao">
+        <h3><i class="chip" style="--cor: var(--assincrono)"></i>Assíncrono, Random Forest</h3>
+        <p>p95 da explicação de 1,6 s com 1 cópia. Com 4, a fila chegou a 10.000 e descartou de 539 a 5.051 solicitações.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 14 -->
+<section class="slide" id="viabilidade">
+  <header>
+    <p class="capitulo"><b>4</b>Resultados</p>
+    <h2>Viabilidade e discussão: 18 de 30 combinações viáveis</h2>
+  </header>
+  <div class="corpo grade" style="grid-template-columns: auto 1fr; gap: 2.25rem">
+    <div>
+      <table class="viab">
+        <thead>
+          <tr><th></th><th colspan="3">Random Forest</th><th colspan="3">XGBoost</th></tr>
+          <tr><th></th><th>1 cópia</th><th>2</th><th>4</th><th>1 cópia</th><th>2</th><th>4</th></tr>
+        </thead>
+        <tbody>
+          <tr><th><i class="chip" style="--cor: var(--sem-xai)"></i>Sem XAI</th>
+            <td class="ok">126 ms</td><td class="nao">5,1 s</td><td class="nao">40,1 s</td>
+            <td class="ok">9,2 ms</td><td class="ok">17,3 ms</td><td class="ok">40,8 ms</td></tr>
+          <tr><th><i class="chip" style="--cor: var(--sincrono-total)"></i>Síncrono total</th>
+            <td class="nao">6,3 s</td><td class="nao">40,4 s</td><td class="nao">160,6 s</td>
+            <td class="ok">17,8 ms</td><td class="ok">37,5 ms</td><td class="ok">359 ms</td></tr>
+          <tr><th><i class="chip" style="--cor: var(--cond-prob)"></i>Condicional, probabilidade</th>
+            <td class="ok">110 ms</td><td class="nao">5,2 s</td><td class="nao">41,1 s</td>
+            <td class="ok">9,4 ms</td><td class="ok">16,9 ms</td><td class="nao">41,6 ms†</td></tr>
+          <tr><th><i class="chip" style="--cor: var(--cond-inc)"></i>Condicional, incerteza</th>
+            <td class="ok">130 ms</td><td class="nao">4,8 s</td><td class="nao">40,7 s</td>
+            <td class="ok">9,2 ms</td><td class="ok">17,1 ms</td><td class="ok">44,3 ms</td></tr>
+          <tr><th><i class="chip" style="--cor: var(--assincrono)"></i>Assíncrono</th>
+            <td class="ok">237 ms</td><td class="nao">10,8 s</td><td class="nao">57,5 s</td>
+            <td class="ok">11,6 ms</td><td class="ok">23,3 ms</td><td class="ok">70,5 ms</td></tr>
+        </tbody>
+      </table>
+      <p class="legenda">Mediana do p95 da latência de classificação. ✓ viável: as 3 execuções atendem aos critérios. † Uma execução perdeu pacotes na captura e teve p99 de 4.985 ms.</p>
+      <p class="legenda">No RF com 2 cópias, até o Sem XAI foi inviável, pelo acúmulo de fluxos nos picos de emissão (até 508 fluxos num segundo), e não pela carga média, que ocupou o processo classificador por cerca de 19% do tempo.</p>
+    </div>
+    <div>
+      <div class="hipotese">
+        <h3><span class="selo">Sustentada</span>Hipótese, parte 1</h3>
+        <p>A sobrecarga de latência cresceu com a carga no Síncrono total e no Assíncrono.</p>
+        <p class="legenda" style="margin: .5rem 0 0">Sobrecarga no p95 do XGBoost, em ms</p>
+        <table class="sobrecarga">
+          <thead><tr><th></th><th>1 cópia</th><th>2</th><th>4</th></tr></thead>
+          <tbody>
+            <tr><th>Síncrono total</th><td>+8,6</td><td>+20</td><td>+318</td></tr>
+            <tr><th>Assíncrono</th><td>+2,4</td><td>+6,0</td><td>+30</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="hipotese">
+        <h3><span class="selo">Sustentada</span>Hipótese, parte 2</h3>
+        <p>O condicional não teve sobrecarga distinguível do Sem XAI, mas explicou 2,8% e 0,1% dos fluxos.</p>
+        <p>O Assíncrono tirou a explicação do caminho, mas não reduziu o trabalho: no RF com 1 cópia, 4,7 + 6,8 ms de CPU por fluxo, contra 11,7 ms no Síncrono total.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 15 -->
+<section class="slide" id="conclusao">
+  <header>
+    <p class="capitulo"><b>5</b>Considerações finais</p>
+    <h2>Resposta à pergunta</h2>
+  </header>
+  <div class="corpo">
+    <div class="resposta">
+      <p class="texto">Nas condições do experimento, a viabilidade depende do classificador.</p>
+      <ul class="lista">
+        <li><b>XGBoost:</b> explicar foi viável em todas as configurações até 4 cópias, inclusive explicando todos os fluxos antes da entrega. A exceção foi o condicional por probabilidade com 4 cópias, por uma execução com perda de pacotes.</li>
+        <li><b>Random Forest:</b> explicar todos os fluxos só foi viável no Assíncrono com 1 cópia, o único nível em que o próprio Sem XAI foi viável.</li>
+      </ul>
+    </div>
+    <div class="tres">
+      <div class="cartao">
+        <h3>Contribuições</h3>
+        <ul class="lista pequeno">
+          <li>Medição das quatro estratégias num mesmo NIDS, com o mesmo caminho da classificação.</li>
+          <li>Ambiente em que a carga cresce sem alterar os atributos dos fluxos.</li>
+          <li>Código, configurações e guia de reprodução públicos.</li>
+        </ul>
+      </div>
+      <div class="cartao">
+        <h3>Limitações</h3>
+        <ul class="lista pequeno">
+          <li>Uma única máquina, que também reproduz o tráfego.</li>
+          <li>Trecho de 20 min de um dia, com ataques só de FTP-Patator.</li>
+          <li>Cópias com picos de emissão coincidentes.</li>
+          <li>Processo classificador em Python, com uma thread.</li>
+        </ul>
+      </div>
+      <div class="cartao">
+        <h3>Trabalhos futuros</h3>
+        <ul class="lista pequeno">
+          <li>Cópias com picos de emissão desencontrados.</li>
+          <li>Tráfego de outros dias, com outros ataques.</li>
+          <li>Frequência fixa dos núcleos, para separar as causas do aumento da inferência.</li>
+          <li>Políticas que escolhem a ação de explicação pela fila <span class="cit">(LE et al., 2026)</span>.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 16 -->
+<section class="slide encerramento" id="obrigado">
+  <div class="capa-titulo">
+    <div class="motivo"><i></i><i></i><i></i></div>
+    <h2 class="obrigado">Obrigado</h2>
+    <p class="subtitulo">Perguntas?</p>
+  </div>
+  <p class="autor" style="margin: 0 0 .25rem">Pedro Felipe Sousa Garcia</p>
+  <p class="secundario" style="margin: 0 0 .25rem">Código, configurações e guia de reprodução:</p>
+  <p class="repositorio"><a href="https://github.com/pedro-fs-garcia/nids-xai-benchmark" style="color: inherit">github.com/pedro-fs-garcia/nids-xai-benchmark</a></p>
+</section>
+
+<!-- 17 -->
+<section class="slide" id="referencias">
+  <header>
+    <h2>Referências</h2>
+  </header>
+  <div class="corpo referencias">
+    <p>BERTOLI, Gustavo de Carvalho <i>et al.</i> Abordagem fim-a-fim para uso de aprendizado de máquina em IDS: caso de detecção <i>stateless</i> para TCP Scan. <i>In</i>: SIMPÓSIO BRASILEIRO DE SEGURANÇA DA INFORMAÇÃO E DE SISTEMAS COMPUTACIONAIS, 20., 2020, Petrópolis. <b>Anais</b> [...]. Porto Alegre: SBC, 2020. p. 271–284.</p>
+    <p>CHAPMAN, Pete <i>et al.</i> <b>CRISP-DM 1.0</b>: step-by-step data mining guide. [<i>S. l.</i>]: SPSS, 2000.</p>
+    <p>DASH, Sandhyarani; ACKEN, John M. Intrusion detection latency: the neglected metric. <b>Cybersecurity</b>, [<i>s. l.</i>], v. 9, n. 1, art. 144, 2026.</p>
+    <p>ENGELEN, Gints. <b>CICFlowMeter</b>. Commit 13a061520b. [<i>S. l.</i>]: GitHub, 2022.</p>
+    <p>LANTZ, Bob; HELLER, Brandon; MCKEOWN, Nick. A network in a laptop: rapid prototyping for software-defined networks. <i>In</i>: ACM SIGCOMM WORKSHOP ON HOT TOPICS IN NETWORKS, 9., 2010, Monterey. <b>Proceedings</b> [...]. New York: ACM, 2010. p. 1–6.</p>
+    <p>LE, Tran Duc <i>et al.</i> Explanation-surface governance in XAI-enabled network intrusion detection under resource constraints. <b>Research Square</b>, 2026. Preprint, versão 1.</p>
+    <p>LIU, Lisa <i>et al.</i> Error prevalence in NIDS datasets: a case study on CIC-IDS-2017 and CSE-CIC-IDS-2018. <i>In</i>: IEEE CONFERENCE ON COMMUNICATIONS AND NETWORK SECURITY, 2022, Austin. <b>Proceedings</b> [...]. [<i>S. l.</i>]: IEEE, 2022. p. 254–262.</p>
+    <p>LUNDBERG, Scott M. <i>et al.</i> From local explanations to global understanding with explainable AI for trees. <b>Nature Machine Intelligence</b>, [<i>s. l.</i>], v. 2, n. 1, p. 56–67, 2020.</p>
+    <p>NUGRAHA, Beny; JNANASHREE, Abhishek Venkatesh; BAUSCHERT, Thomas. A versatile XAI-based framework for efficient and explainable intrusion detection systems. <b>Annals of Telecommunications</b>, [<i>s. l.</i>], v. 80, n. 11-12, p. 1095–1120, 2025.</p>
+    <p>OGUNSEYI, Taiwo Blessing <i>et al.</i> Performance analysis of explainable deep learning-based intrusion detection systems for IoT networks: a systematic review. <b>Sensors</b>, [<i>s. l.</i>], v. 26, n. 2, art. 363, 2026.</p>
+    <p>TOLAY, Abdurrahman. Beyond detection accuracy: measuring explanation cost, stability, and utility for resource-aware IoT intrusion detection. <b>arXiv</b>, 2026. Preprint 2608.10349v1.</p>
+  </div>
+</section>
+
+<script>
+{
+  const raiz = document.documentElement;
+  const slides = [...document.querySelectorAll('.slide')];
+  const ajustar = () => {
+    const k = Math.min(innerWidth / 1280, innerHeight / 720);
+    raiz.style.setProperty('--k', String(Math.max(k, 0.1)));
+  };
+  ajustar();
+  addEventListener('resize', ajustar);
+
+  const atual = () => {
+    const meio = innerHeight / 2;
+    let indice = 0;
+    let menor = Infinity;
+    slides.forEach((s, i) => {
+      const r = s.getBoundingClientRect();
+      const d = Math.abs(r.top + r.height / 2 - meio);
+      if (d < menor) { menor = d; indice = i; }
+    });
+    return indice;
+  };
+  const centralizar = (s) => {
+    const r = s.getBoundingClientRect();
+    scrollTo({ top: scrollY + r.top - (innerHeight - r.height) / 2 });
+  };
+  const passos = { ArrowRight: 1, ArrowDown: 1, PageDown: 1, ' ': 1, ArrowLeft: -1, ArrowUp: -1, PageUp: -1 };
+  addEventListener('keydown', (e) => {
+    const passo = passos[e.key];
+    if (!passo || e.altKey || e.ctrlKey || e.metaKey) return;
+    e.preventDefault();
+    const alvo = Math.min(slides.length - 1, Math.max(0, atual() + (e.shiftKey && e.key === ' ' ? -1 : passo)));
+    centralizar(slides[alvo]);
+  });
+}
+</script>
+</body>
+</html>

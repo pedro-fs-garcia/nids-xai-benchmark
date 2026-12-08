@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teleprompter</title>
+<style>
+:root { --fonte: 44px; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #000; color: #f2f2f2; font-family: "Inter", "Adwaita Sans", system-ui, sans-serif; }
+#espelho { position: fixed; inset: 0; }
+#espelho.espelhado { transform: scaleX(-1); }
+#texto { position: absolute; top: 0; left: 0; right: 0; max-width: 30em; margin: 0 auto; padding: 0 1.5rem; font-size: var(--fonte); line-height: 1.45; font-weight: 500; }
+#texto > section > * { transition: opacity .3s; }
+#texto h2 { margin: 1.6em 0 .5em; font-size: .45em; font-weight: 600; color: #8c8c8c; }
+#texto p { margin: 0 0 .9em; }
+#texto .avancar { margin: .2em 0 1.4em; font-size: .6em; font-weight: 700; color: #ffd400; }
+#texto .lido { opacity: .3; }
+#fim { height: 80vh; }
+#faixa { position: fixed; left: 0; right: 0; top: 35vh; height: calc(1.6 * var(--fonte)); transform: translateY(-50%); background: rgba(255, 255, 255, .06); pointer-events: none; }
+.marca { position: fixed; top: 35vh; transform: translateY(-50%); border: 14px solid transparent; pointer-events: none; }
+.marca.esq { left: 4px; border-left-color: #ffd400; }
+.marca.dir { right: 4px; border-right-color: #ffd400; }
+#teclas { position: fixed; top: 0; left: 0; right: 0; padding: .6rem 1rem; background: rgba(18, 18, 18, .94); color: #b5b5b5; font-size: 15px; text-align: center; transition: opacity .3s; }
+#teclas.oculto { opacity: 0; }
+#painel { position: fixed; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-between; gap: 1.5rem; padding: .55rem 1rem; background: rgba(18, 18, 18, .94); color: #b5b5b5; font-size: 15px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#painel b { color: #fff; }
+#secao-atual { overflow: hidden; text-overflow: ellipsis; }
+.adiantado { color: #6fd38a; } .atrasado { color: #ff8a6a; }
+</style>
+</head>
+<body>
+<div id="espelho">
+<div id="texto">
+  <section data-inicio="0:00" data-fim="0:15">
+    <h2>Slide 1 · Capa · 0:00 a 0:15</h2>
+    <p>Boa noite.</p>
+    <p>Professor José Walmir, professor Antonio Egydio, professor Carlos Henrique, obrigado pela presença.</p>
+    <p>Meu nome é Pedro Garcia, e vou apresentar o meu Trabalho de Graduação: o custo do TreeSHAP em um sistema de detecção de intrusão em rede.</p>
+    <div class="avancar">▶ AVANÇAR SLIDE</div>
+  </section>
+  <section data-inicio="0:15" data-fim="1:11">
+    <h2>Slide 2 · Contexto e problema · 0:15 a 1:11</h2>
+    <p>Um sistema de detecção de intrusão em rede, o NIDS, procura ameaças no tráfego.</p>
+    <p>Num NIDS com aprendizado de máquina, os pacotes são agrupados em fluxos. Cada fluxo é descrito por oitenta atributos, e um classificador decide se ele é benigno ou ataque.</p>
+    <p>O Random Forest e o XGBoost têm bom desempenho nesses dados. Os dois combinam muitas árvores de decisão, e por isso a decisão é difícil de explicar ao analista.</p>
+    <p>O TreeSHAP calcula quanto cada atributo contribuiu para uma classificação. Esse cálculo é uma segunda operação por fluxo, além da classificação. Ela pode atrasar a entrega, encher filas e, com carga alta, causar descartes de fluxos.</p>
+    <p>Esse custo é pouco medido. Uma revisão de cento e vinte e nove estudos de detecção de intrusão com inteligência artificial explicável encontrou doze que relatam alguma métrica de eficiência. Nenhum deles compara a latência antes e depois da explicação.</p>
+    <div class="avancar">▶ AVANÇAR SLIDE</div>
+  </section>
+  <section data-inicio="1:11" data-fim="1:58">
+    <h2>Slide 3 · Pergunta, hipótese e objetivos · 1:11 a 1:58</h2>
+    <p>A pergunta deste trabalho é se é viável gerar explicações TreeSHAP durante a operação de um NIDS. A condição é que a latência de classificação não passe de um segundo no percentil noventa e cinco e de dois segundos no percentil noventa e nove.</p>
+    <p>A hipótese tem duas partes. A primeira é que explicar acrescenta um custo, e esse custo varia com a estratégia de explicação e com a carga. A segunda é que explicar só alguns fluxos, ou explicar fora do caminho da classificação, reduz esse custo, mas com custos diferentes em latência, uso de recursos e cobertura das explicações.</p>
+    <p>Para testar a hipótese, implementei um NIDS com quatro estratégias de explicação e medi cada uma numa rede emulada, sob cargas controladas.</p>
+    <div class="avancar">▶ AVANÇAR SLIDE</div>
+  </section>
+  <section data-inicio="1:58" data-fim="2:37">
+    <h2>Slide 4 · Valores de Shapley e TreeSHAP · 1:58 a 2:37</h2>
+    <p>Os valores de Shapley vêm da teoria dos jogos. Eles repartem a saída do classificador entre os atributos. A soma do valor de referência com as contribuições dos oitenta atributos é igual à saída explicada.</p>
+    <p>Calcular esses valores de forma exata exige percorrer dois elevado a oitenta subconjuntos de atributos. O TreeSHAP percorre a estrutura das árvores e reduz o custo a um polinômio no número de árvores, no número de folhas e na profundidade.</p>
+    <p>Neste trabalho, usei a variante path-dependent, que dispensa um conjunto de dados de referência. Com ela, o custo medido depende só das árvores, e não de um parâmetro arbitrário.</p>
+    <div class="avancar">▶ AVANÇAR SLIDE</div>
+  </section>
+  <section data-inicio="2:37" data-fim="3:18">
+    <h2>Slide 5 · Latência num NIDS · 2:37 a 3:18</h2>
+    <p>O NIDS registra até cinco instantes em cada fluxo. O primeiro, t zero, é o fim da extração dos atributos. A latência de classificação é o tempo de t zero até a classificação ficar disponível. A latência de explicação é o tempo de t zero até a explicação ficar disponível.</p>
+    <p>O exemplo do slide compara três casos. Sem explicação, a classificação sai em oito milissegundos. No Síncrono total, a entrega espera a explicação e sobe para quinze, ou seja, sete milissegundos de sobrecarga. No Assíncrono, a classificação continua saindo em oito, sem sobrecarga, e a explicação só fica pronta em vinte e cinco, porque espera numa fila.</p>
+    <div class="avancar">▶ AVANÇAR SLIDE</div>
+  </section>
+  <section data-inicio="3:18" data-fim="3:49">
+    <h2>Slide 6 · Trabalhos relacionados · 3:18 a 3:49</h2>
+    <p>Bertoli e colegas mostraram que o desempenho de um NIDS em funcionamento difere do medido no dataset, mas não incluíram explicações. Nugraha e colegas, e também Tolay, mediram o TreeSHAP em chamadas isoladas. Le e colegas trataram a explicação como um serviço com custo, mas usaram custos simulados.</p>
+    <p>Este trabalho mede, fluxo a fluxo, a latência de classificação e a latência de explicação num NIDS sob carga controlada.</p>
+    <div class="avancar">▶ AVANÇAR SLIDE</div>
+  </section>
+  <section data-inicio="3:49" data-fim="4:28">
+    <h2>Slide 7 · Arquitetura do sistema · 3:49 a 4:28</h2>
+    <p>A rede é emulada pelo Mininet, com dois hosts. O primeiro reproduz um trecho de captura do CIC-IDS2017, em uma ou mais cópias. O segundo executa o NIDS.</p>
+    <p>No NIDS, o extrator forma os fluxos. Ele é o CICFlowMeter, em Java, corrigido pelos autores do dataset. Os fluxos seguem por uma fila e por um pipe até o processo classificador, escrito em Python. Esse processo classifica e, nas estratégias síncronas, também explica. No Assíncrono, um processo explicador, em outro núcleo, atende uma fila de explicações pendentes.</p>
+    <p>O desenvolvimento seguiu o CRISP-DM, e a maior parte do trabalho esteve na fase de implantação.</p>
+    <div class="avancar">▶ AVANÇAR SLIDE</div>
+  </section>
+  <section data-inicio="4:28" data-fim="5:06">
+    <h2>Slide 8 · Dados, classificadores e TreeSHAP · 4:28 a 5:06</h2>
+    <p>Os dados são do Improved CIC-IDS2017, uma versão corrigida do dataset, com cerca de dois milhões e cem mil fluxos, dos quais setenta e seis por cento são benignos. A divisão em treino, validação e teste não deixa registros idênticos em conjuntos diferentes.</p>
+    <p>Retirei dos atributos os endereços, as portas e o horário, para que o modelo não aprenda características do laboratório. Retirei também dois comprimentos de cabeçalho, gravados com transbordamento.</p>
+    <p>Cada classificador tem cem árvores, com profundidade de até doze no Random Forest e de até seis no XGBoost. Os dois foram congelados antes de o conjunto de teste ser aberto.</p>
+    <div class="avancar">▶ AVANÇAR SLIDE</div>
+  </section>
+  <section data-inicio="5:06" data-fim="5:56">
+    <h2>Slide 9 · Estratégias de explicação · 5:06 a 5:56</h2>
+    <p>As estratégias de explicação são quatro.</p>
+    <p>No Sem XAI, a classificação sai sem explicação. Ele é a referência. No Síncrono total, todo fluxo é explicado antes de a classificação ser entregue.</p>
+    <p>No Síncrono condicional, só alguns fluxos são explicados antes da entrega, e a seleção segue um de dois critérios. No critério de probabilidade, são explicados os fluxos classificados como ataque. No critério de incerteza, são explicados os fluxos com probabilidade de ataque entre zero vírgula um e zero vírgula nove. Na validação, os fluxos de incerteza concentraram quase todos os erros do Random Forest.</p>
+    <p>No Assíncrono, a classificação é entregue sem esperar, e a explicação é gerada depois, por outro processo.</p>
+    <p>Com os dois critérios, são cinco configurações. As filas aceitam até dez mil itens, e o excedente é descartado e contado.</p>
+    <div class="avancar">▶ AVANÇAR SLIDE</div>
+  </section>
+  <section data-inicio="5:56" data-fim="6:39">
+    <h2>Slide 10 · Ambiente emulado e matriz experimental · 5:56 a 6:39</h2>
+    <p>Para aumentar a carga, não acelero a reprodução, porque isso muda os intervalos entre pacotes e, com eles, os atributos. Em vez disso, reproduzo várias cópias do trecho ao mesmo tempo. Cada cópia tem endereços próprios, e os fluxos de cada uma mantêm os mesmos atributos.</p>
+    <p>O trecho tem vinte minutos de uma terça-feira e cerca de vinte e quatro mil fluxos, dos quais seiscentos e oitenta e nove são ataques.</p>
+    <p>A matriz experimental combina dois classificadores, cinco configurações e uma, duas ou quatro cópias, com três repetições. São noventa execuções.</p>
+    <p>Uma execução é viável se cumpre os limites de latência, não descarta fluxos e, no Assíncrono, não deixa a fila crescer até o fim.</p>
+    <div class="avancar">▶ AVANÇAR SLIDE</div>
+  </section>
+  <section data-inicio="6:39" data-fim="7:14">
+    <h2>Slide 11 · Desempenho de detecção e custo isolado · 6:39 a 7:14</h2>
+    <p>Os dois classificadores detectam bem, com F1 acima de zero vírgula nove nove oito no teste. Portanto, o custo medido a seguir é o de explicar classificadores bons.</p>
+    <p>Medida isoladamente, a inferência do Random Forest leva cerca de cinco milissegundos, e a explicação, sete vírgula quatro. No XGBoost, a inferência e a explicação ficam abaixo de meio milissegundo, e a explicação é dezessete vezes mais rápida que a do Random Forest.</p>
+    <p>Isso já indica o resultado do Random Forest. Um núcleo que classifica e explica atende só uns oitenta fluxos por segundo.</p>
+    <div class="avancar">▶ AVANÇAR SLIDE</div>
+  </section>
+  <section data-inicio="7:14" data-fim="7:56">
+    <h2>Slide 12 · Latência de classificação · 7:14 a 7:56</h2>
+    <p>O gráfico mostra o percentil noventa e cinco da latência de classificação, em escala logarítmica. A linha horizontal é o limite de um segundo.</p>
+    <p>À direita está o XGBoost. Todas as configurações ficam abaixo do limite nas três cargas. O pior caso é o Síncrono total com quatro cópias, com trezentos e cinquenta e nove milissegundos.</p>
+    <p>À esquerda está o Random Forest. Com uma cópia, o Síncrono total passa de seis segundos, e as outras configurações ficam entre cento e dez e duzentos e trinta e sete milissegundos. Com duas e quatro cópias, todas as configurações passam do limite, até o Sem XAI, porque os fluxos se acumulam nos picos de emissão.</p>
+    <div class="avancar">▶ AVANÇAR SLIDE</div>
+  </section>
+  <section data-inicio="7:56" data-fim="8:28">
+    <h2>Slide 13 · Explicações: latência, fila e cobertura · 7:56 a 8:28</h2>
+    <p>O Síncrono condicional explicou dois vírgula oito por cento dos fluxos pelo critério de probabilidade, que é a proporção de ataques do trecho, e zero vírgula um por cento pelo critério de incerteza.</p>
+    <p>O gráfico mostra a fila do Assíncrono com quatro cópias. No XGBoost, à direita, a fila nunca passou de trinta solicitações. No Random Forest, à esquerda, ela chegou ao limite de dez mil, e o NIDS descartou de cerca de quinhentas a cerca de cinco mil solicitações por execução.</p>
+    <div class="avancar">▶ AVANÇAR SLIDE</div>
+  </section>
+  <section data-inicio="8:28" data-fim="9:18">
+    <h2>Slide 14 · Viabilidade e discussão · 8:28 a 9:18</h2>
+    <p>No total, dezoito das trinta combinações foram viáveis. No XGBoost, foram viáveis todas menos uma, em que uma execução perdeu pacotes na captura. No Random Forest, só foram viáveis as combinações com uma cópia, e nenhuma delas no Síncrono total.</p>
+    <p>As duas partes da hipótese se sustentam.</p>
+    <p>A primeira se sustenta porque a sobrecarga cresce com a carga. No XGBoost, o Síncrono total acrescentou oito vírgula seis milissegundos com uma cópia, vinte com duas e trezentos e dezoito com quatro.</p>
+    <p>A segunda se sustenta porque as alternativas reduzem a latência, mas custam em outra medida. O Síncrono condicional não teve sobrecarga perceptível, mas explicou menos de três por cento dos fluxos. O Assíncrono tira a explicação do caminho da classificação, mas não reduz o trabalho. Ele só o leva para outro núcleo.</p>
+    <div class="avancar">▶ AVANÇAR SLIDE</div>
+  </section>
+  <section data-inicio="9:18" data-fim="9:57">
+    <h2>Slide 15 · Considerações finais · 9:18 a 9:57</h2>
+    <p>Voltando à pergunta, a resposta, nas condições do experimento, varia com o classificador. Com o XGBoost, explicar todos os fluxos foi viável até quatro cópias, inclusive antes da entrega. Com o Random Forest, só foi viável no Assíncrono, com uma cópia.</p>
+    <p>As contribuições são a medição das quatro estratégias num mesmo NIDS e um ambiente em que a carga cresce sem mudar os atributos. O código e o guia de reprodução são públicos.</p>
+    <p>Os resultados valem para uma máquina, um trecho de vinte minutos e cópias com picos coincidentes. Como trabalhos futuros, ficam testar picos desencontrados, outros ataques e políticas que decidem quando explicar.</p>
+    <div class="avancar">▶ AVANÇAR SLIDE</div>
+  </section>
+  <section data-inicio="9:57" data-fim="10:00">
+    <h2>Slide 16 · Obrigado · 9:57 a 10:00</h2>
+    <p>Muito obrigado. Fico à disposição para as perguntas.</p>
+  </section>
+  <div id="fim"></div>
+</div>
+</div>
+<div id="faixa"></div>
+<div class="marca esq"></div>
+<div class="marca dir"></div>
+<div id="teclas">Espaço ou clique: iniciar e pausar · ↑ ↓ velocidade · ← → slide · + − letra · M espelhar · F tela cheia · R reiniciar</div>
+<div id="painel">
+  <span id="estado"></span>
+  <span id="secao-atual"></span>
+  <span id="relogio"></span>
+</div>
+<script>
+{
+  const texto = document.getElementById('texto');
+  const espelho = document.getElementById('espelho');
+  const teclas = document.getElementById('teclas');
+  const estado = document.getElementById('estado');
+  const secaoAtual = document.getElementById('secao-atual');
+  const relogio = document.getElementById('relogio');
+
+  let ppm = 140;
+  let fonte = 44;
+  let palavra = 0;
+  let decorrido = 0;
+  let rodando = false;
+  let ultimo = null;
+  let pontos = [];
+  let total = 0;
+
+  const formatar = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+  const segundos = (t) => { const [m, s] = t.split(':'); return +m * 60 + +s; };
+  const contar = (s) => s.split(/\s+/).filter(Boolean).length;
+
+  // A posição de leitura é medida em palavras; títulos e marcas de troca valem uma palavra.
+  const elementos = [...texto.querySelectorAll('h2, p, .avancar, #fim')].map((el) => ({
+    el,
+    peso: el.tagName === 'P' ? contar(el.textContent) : el.id === 'fim' ? 0 : 1,
+  }));
+  const secoes = [...texto.querySelectorAll('section')].map((el) => {
+    const h2 = el.querySelector('h2');
+    return {
+      titulo: h2.textContent.replace(/\s*·\s*\d+:\d{2} a \d+:\d{2}$/, ''),
+      inicio: segundos(el.dataset.inicio),
+      fim: segundos(el.dataset.fim),
+      indice: elementos.findIndex((e) => e.el === h2),
+    };
+  });
+
+  const mapear = () => {
+    pontos = [];
+    let w = 0;
+    for (const e of elementos) {
+      e.topo = e.el.offsetTop;
+      e.base = e.topo + e.el.offsetHeight;
+      pontos.push([w, e.topo]);
+      w += e.peso;
+    }
+    total = w;
+    secoes.forEach((s, i) => {
+      s.p0 = pontos[s.indice][0];
+      s.p1 = i + 1 < secoes.length ? pontos[secoes[i + 1].indice][0] : total;
+    });
+  };
+
+  const interpolar = (v, de, para) => {
+    for (let i = 0; i < pontos.length - 1; i++) {
+      const a0 = pontos[i][de], a1 = pontos[i + 1][de];
+      const b0 = pontos[i][para], b1 = pontos[i + 1][para];
+      if (v <= a1 || i === pontos.length - 2) return a1 === a0 ? b0 : b0 + (Math.min(v, a1) - a0) / (a1 - a0) * (b1 - b0);
+    }
+    return 0;
+  };
+  const yDe = (p) => interpolar(p, 0, 1);
+  const pDe = (y) => interpolar(y, 1, 0);
+  const limitar = (p) => Math.max(0, Math.min(total, p));
+  const secaoDe = (p) => secoes.reduce((achada, s) => (s.p0 <= p + 0.01 ? s : achada), secoes[0]);
+
+  const desenhar = () => {
+    const y = yDe(palavra);
+    texto.style.transform = `translateY(${innerHeight * 0.35 - y - fonte * 1.45 / 2}px)`;
+    for (const e of elementos) e.el.classList.toggle('lido', e.base < y);
+    teclas.classList.toggle('oculto', rodando);
+
+    estado.innerHTML = `<b>${rodando ? '▶ rodando' : '❚❚ pausado'}</b> · ${ppm} palavras/min`;
+    const s = secaoDe(palavra);
+    secaoAtual.textContent = `${s.titulo} · previsto ${formatar(s.inicio)} a ${formatar(s.fim)}`;
+
+    const fracao = s.p1 > s.p0 ? Math.max(0, Math.min(1, (palavra - s.p0) / (s.p1 - s.p0))) : 0;
+    const diferenca = decorrido - (s.inicio + fracao * (s.fim - s.inicio));
+    let situacao = '<span>no tempo</span>';
+    if (diferenca >= 3) situacao = `<span class="atrasado">${formatar(diferenca)} atrasado</span>`;
+    else if (diferenca <= -3) situacao = `<span class="adiantado">${formatar(-diferenca)} adiantado</span>`;
+    relogio.innerHTML = `tempo <b>${formatar(decorrido)}</b> · ${situacao}`;
+  };
+
+  const quadro = (t) => {
+    if (ultimo !== null && rodando) {
+      const dt = Math.min(0.25, (t - ultimo) / 1000);
+      palavra = limitar(palavra + dt * ppm / 60);
+      decorrido += dt;
+      if (palavra >= total) rodando = false;
+    }
+    ultimo = t;
+    desenhar();
+    requestAnimationFrame(quadro);
+  };
+
+  const mudarFonte = (delta) => {
+    fonte = Math.max(20, Math.min(120, fonte + delta));
+    document.documentElement.style.setProperty('--fonte', `${fonte}px`);
+    mapear();
+  };
+
+  const irPara = (passo) => {
+    const s = secaoDe(palavra);
+    const i = secoes.indexOf(s);
+    if (passo > 0) { if (i + 1 < secoes.length) palavra = secoes[i + 1].p0; }
+    else palavra = palavra - s.p0 > 3 || i === 0 ? s.p0 : secoes[i - 1].p0;
+  };
+
+  addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const acoes = {
+      ' ': () => { rodando = !rodando; },
+      ArrowUp: () => { ppm = Math.min(260, ppm + 5); },
+      ArrowDown: () => { ppm = Math.max(60, ppm - 5); },
+      ArrowRight: () => irPara(1),
+      ArrowLeft: () => irPara(-1),
+      PageDown: () => irPara(1),
+      PageUp: () => irPara(-1),
+      '+': () => mudarFonte(4),
+      '=': () => mudarFonte(4),
+      '-': () => mudarFonte(-4),
+      m: () => espelho.classList.toggle('espelhado'),
+      f: () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.().catch(() => {}); },
+      r: () => { palavra = 0; decorrido = 0; rodando = false; },
+    };
+    const acao = acoes[e.key.length === 1 ? e.key.toLowerCase() : e.key];
+    if (!acao) return;
+    e.preventDefault();
+    acao();
+  });
+  espelho.addEventListener('click', () => { rodando = !rodando; });
+  addEventListener('wheel', (e) => { palavra = limitar(pDe(yDe(palavra) + e.deltaY * 0.5)); }, { passive: true });
+  addEventListener('resize', mapear);
+
+  mapear();
+  requestAnimationFrame(quadro);
+}
+</script>
+</body>
+</html>
