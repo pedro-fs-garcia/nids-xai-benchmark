@@ -36,7 +36,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #000; color:
     <h2>Slide 1 · Capa · 0:00 a 0:15</h2>
     <p>Boa noite.</p>
     <p>Professor José Walmir, professor Antonio Egydio, professor Carlos Henrique, obrigado pela presença.</p>
-    <p>Meu nome é Pedro Garcia, e vou apresentar o meu Trabalho de Graduação: o custo do TreeSHAP em um sistema de detecção de intrusão em rede.</p>
+    <p>Meu nome é Pedro Garcia e vou apresentar o meu Trabalho de Graduação, sobre o custo do TreeSHAP em um sistema de detecção de intrusão em rede.</p>
     <div class="avancar">▶ AVANÇAR SLIDE</div>
   </section>
   <section data-inicio="0:15" data-fim="1:11">
@@ -44,28 +44,28 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #000; color:
     <p>Um sistema de detecção de intrusão em rede, o NIDS, procura ameaças no tráfego.</p>
     <p>Num NIDS com aprendizado de máquina, os pacotes são agrupados em fluxos. Cada fluxo é descrito por oitenta atributos, e um classificador decide se ele é benigno ou ataque.</p>
     <p>O Random Forest e o XGBoost têm bom desempenho nesses dados. Os dois combinam muitas árvores de decisão, e por isso a decisão é difícil de explicar ao analista.</p>
-    <p>O TreeSHAP calcula quanto cada atributo contribuiu para uma classificação. Esse cálculo é uma segunda operação por fluxo, além da classificação. Ela pode atrasar a entrega, encher filas e, com carga alta, causar descartes de fluxos.</p>
-    <p>Esse custo é pouco medido. Uma revisão de cento e vinte e nove estudos de detecção de intrusão com inteligência artificial explicável encontrou doze que relatam alguma métrica de eficiência. Nenhum deles compara a latência antes e depois da explicação.</p>
+    <p>O TreeSHAP calcula quanto cada atributo contribuiu para uma classificação. Esse cálculo é uma segunda operação por fluxo, além da inferência. Ela pode atrasar a entrega da classificação, encher filas e, com carga alta, causar descartes.</p>
+    <p>Esse custo é pouco medido. Ogunseyi e colegas revisaram cento e vinte e nove estudos de detecção de intrusão com aprendizado profundo explicável e encontraram doze que relatam métrica de eficiência. Nenhum deles compara a latência antes e depois da explicação.</p>
     <div class="avancar">▶ AVANÇAR SLIDE</div>
   </section>
   <section data-inicio="1:11" data-fim="1:58">
     <h2>Slide 3 · Pergunta, hipótese e objetivos · 1:11 a 1:58</h2>
     <p>A pergunta deste trabalho é se é viável gerar explicações TreeSHAP durante a operação de um NIDS. A condição é que a latência de classificação não passe de um segundo no percentil noventa e cinco e de dois segundos no percentil noventa e nove.</p>
-    <p>A hipótese tem duas partes. A primeira é que explicar acrescenta um custo, e esse custo varia com a estratégia de explicação e com a carga. A segunda é que explicar só alguns fluxos, ou explicar fora do caminho da classificação, reduz esse custo, mas com custos diferentes em latência, uso de recursos e cobertura das explicações.</p>
-    <p>Para testar a hipótese, implementei um NIDS com quatro estratégias de explicação e medi cada uma numa rede emulada, sob cargas controladas.</p>
+    <p>A hipótese tem duas partes. A primeira é que explicar acrescenta um custo que varia com a estratégia de explicação e com a carga. A segunda é que explicar só alguns fluxos, ou fora do caminho da classificação, sem que a entrega espere pela explicação, reduz esse custo, mas com custos diferentes em latência, uso de recursos e cobertura explicativa.</p>
+    <p>Para testar a hipótese, implementei um NIDS com quatro estratégias de explicação e medi cada uma numa rede emulada, em níveis de carga controlados.</p>
     <div class="avancar">▶ AVANÇAR SLIDE</div>
   </section>
   <section data-inicio="1:58" data-fim="2:37">
     <h2>Slide 4 · Valores de Shapley e TreeSHAP · 1:58 a 2:37</h2>
     <p>Os valores de Shapley vêm da teoria dos jogos. Eles repartem a saída do classificador entre os atributos. A soma do valor de referência com as contribuições dos oitenta atributos é igual à saída explicada.</p>
     <p>Calcular esses valores de forma exata exige percorrer dois elevado a oitenta subconjuntos de atributos. O TreeSHAP percorre a estrutura das árvores e reduz o custo a um polinômio no número de árvores, no número de folhas e na profundidade.</p>
-    <p>Neste trabalho, usei a variante path-dependent, que dispensa um conjunto de dados de referência. Com ela, o custo medido depende só das árvores, e não de um parâmetro arbitrário.</p>
+    <p>Usei a variante path-dependent, que dispensa um conjunto de referência. Assim, o custo medido depende só das árvores, e não do tamanho desse conjunto, um parâmetro arbitrário.</p>
     <div class="avancar">▶ AVANÇAR SLIDE</div>
   </section>
   <section data-inicio="2:37" data-fim="3:18">
     <h2>Slide 5 · Latência num NIDS · 2:37 a 3:18</h2>
     <p>O NIDS registra até cinco instantes em cada fluxo. O primeiro, t zero, é o fim da extração dos atributos. A latência de classificação é o tempo de t zero até a classificação ficar disponível. A latência de explicação é o tempo de t zero até a explicação ficar disponível.</p>
-    <p>O exemplo do slide compara três casos. Sem explicação, a classificação sai em oito milissegundos. No Síncrono total, a entrega espera a explicação e sobe para quinze, ou seja, sete milissegundos de sobrecarga. No Assíncrono, a classificação continua saindo em oito, sem sobrecarga, e a explicação só fica pronta em vinte e cinco, porque espera numa fila.</p>
+    <p>O exemplo ilustrativo compara três casos. Sem explicação, a classificação sai em oito milissegundos. No Síncrono total, a entrega espera a explicação e sobe para quinze, ou seja, sete milissegundos de sobrecarga de latência. No Assíncrono, a classificação continua saindo em oito, sem sobrecarga, e a explicação só fica pronta em vinte e cinco, porque espera na fila.</p>
     <div class="avancar">▶ AVANÇAR SLIDE</div>
   </section>
   <section data-inicio="3:18" data-fim="3:49">
@@ -77,66 +77,66 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #000; color:
   <section data-inicio="3:49" data-fim="4:28">
     <h2>Slide 7 · Arquitetura do sistema · 3:49 a 4:28</h2>
     <p>A rede é emulada pelo Mininet, com dois hosts. O primeiro reproduz um trecho de captura do CIC-IDS2017, em uma ou mais cópias. O segundo executa o NIDS.</p>
-    <p>No NIDS, o extrator forma os fluxos. Ele é o CICFlowMeter, em Java, corrigido pelos autores do dataset. Os fluxos seguem por uma fila e por um pipe até o processo classificador, escrito em Python. Esse processo classifica e, nas estratégias síncronas, também explica. No Assíncrono, um processo explicador, em outro núcleo, atende uma fila de explicações pendentes.</p>
-    <p>O desenvolvimento seguiu o CRISP-DM, e a maior parte do trabalho esteve na fase de implantação.</p>
+    <p>No NIDS, o extrator, o CICFlowMeter em Java corrigido pelos autores do dataset, forma os fluxos. Os fluxos seguem pela fila de saída do extrator e por um pipe até o processo classificador, escrito em Python. Esse processo classifica e, nas estratégias síncronas, também explica. No Assíncrono, um processo explicador, em outro núcleo, atende a fila de explicações pendentes.</p>
+    <p>O desenvolvimento seguiu as seis fases do CRISP-DM. A maior parte do trabalho esteve na implantação.</p>
     <div class="avancar">▶ AVANÇAR SLIDE</div>
   </section>
   <section data-inicio="4:28" data-fim="5:06">
     <h2>Slide 8 · Dados, classificadores e TreeSHAP · 4:28 a 5:06</h2>
     <p>Os dados são do Improved CIC-IDS2017, uma versão corrigida do dataset, com cerca de dois milhões e cem mil fluxos, dos quais setenta e seis por cento são benignos. A divisão em treino, validação e teste não deixa registros idênticos em conjuntos diferentes.</p>
-    <p>Retirei dos atributos os endereços, as portas e o horário, para que o modelo não aprenda características do laboratório. Retirei também dois comprimentos de cabeçalho, gravados com transbordamento.</p>
-    <p>Cada classificador tem cem árvores, com profundidade de até doze no Random Forest e de até seis no XGBoost. Os dois foram congelados antes de o conjunto de teste ser aberto.</p>
+    <p>Retirei dos atributos os endereços, as portas e o horário, para que o modelo não aprenda características do laboratório. Retirei também dois comprimentos de cabeçalho, gravados em dezesseis bits, com transbordamento.</p>
+    <p>Cada classificador tem cem árvores, com profundidade de até doze no Random Forest e de até seis no XGBoost. Os dois foram congelados antes de abrir o conjunto de teste.</p>
     <div class="avancar">▶ AVANÇAR SLIDE</div>
   </section>
   <section data-inicio="5:06" data-fim="5:56">
     <h2>Slide 9 · Estratégias de explicação · 5:06 a 5:56</h2>
     <p>As estratégias de explicação são quatro.</p>
-    <p>No Sem XAI, a classificação sai sem explicação. Ele é a referência. No Síncrono total, todo fluxo é explicado antes de a classificação ser entregue.</p>
-    <p>No Síncrono condicional, só alguns fluxos são explicados antes da entrega, e a seleção segue um de dois critérios. No critério de probabilidade, são explicados os fluxos classificados como ataque. No critério de incerteza, são explicados os fluxos com probabilidade de ataque entre zero vírgula um e zero vírgula nove. Na validação, os fluxos de incerteza concentraram quase todos os erros do Random Forest.</p>
+    <p>No Sem XAI, a classificação sai sem explicação. Ele é a referência da sobrecarga de latência. No Síncrono total, todo fluxo é explicado antes da entrega.</p>
+    <p>No Síncrono condicional, só alguns fluxos são explicados antes da entrega, segundo um de dois critérios. No critério de probabilidade, são explicados os fluxos classificados como ataque. No critério de incerteza, são explicados os fluxos com probabilidade de ataque entre zero vírgula um e zero vírgula nove. Na validação, esses fluxos continham cento e oitenta e sete dos duzentos e quatro erros do Random Forest.</p>
     <p>No Assíncrono, a classificação é entregue sem esperar, e a explicação é gerada depois, por outro processo.</p>
-    <p>Com os dois critérios, são cinco configurações. As filas aceitam até dez mil itens, e o excedente é descartado e contado.</p>
+    <p>Como o condicional tem dois critérios, são cinco configurações. As filas aceitam até dez mil itens, e o excedente é descartado e contado.</p>
     <div class="avancar">▶ AVANÇAR SLIDE</div>
   </section>
   <section data-inicio="5:56" data-fim="6:39">
     <h2>Slide 10 · Ambiente emulado e matriz experimental · 5:56 a 6:39</h2>
-    <p>Para aumentar a carga, não acelero a reprodução, porque isso muda os intervalos entre pacotes e, com eles, os atributos. Em vez disso, reproduzo várias cópias do trecho ao mesmo tempo. Cada cópia tem endereços próprios, e os fluxos de cada uma mantêm os mesmos atributos.</p>
+    <p>Para aumentar o nível de carga, não acelero a reprodução, porque isso muda os intervalos entre pacotes e, com eles, os atributos. Em vez disso, reproduzo uma, duas ou quatro cópias do trecho ao mesmo tempo. Cada cópia tem endereços próprios, e cada fluxo mantém os atributos do fluxo correspondente do trecho.</p>
     <p>O trecho tem vinte minutos de uma terça-feira e cerca de vinte e quatro mil fluxos, dos quais seiscentos e oitenta e nove são ataques.</p>
-    <p>A matriz experimental combina dois classificadores, cinco configurações e uma, duas ou quatro cópias, com três repetições. São noventa execuções.</p>
-    <p>Uma execução é viável se cumpre os limites de latência, não descarta fluxos e, no Assíncrono, não deixa a fila crescer até o fim.</p>
+    <p>A matriz experimental combina dois classificadores, cinco configurações e três níveis de carga, com três repetições. São noventa execuções.</p>
+    <p>Uma execução é viável se cumpre os limites de latência, não descarta fluxos e, no Assíncrono, não deixa a fila de explicações crescer até o fim. Uma combinação é viável se as três execuções são viáveis.</p>
     <div class="avancar">▶ AVANÇAR SLIDE</div>
   </section>
   <section data-inicio="6:39" data-fim="7:14">
     <h2>Slide 11 · Desempenho de detecção e custo isolado · 6:39 a 7:14</h2>
     <p>Os dois classificadores detectam bem, com F1 acima de zero vírgula nove nove oito no teste. Portanto, o custo medido a seguir é o de explicar classificadores bons.</p>
     <p>Medida isoladamente, a inferência do Random Forest leva cerca de cinco milissegundos, e a explicação, sete vírgula quatro. No XGBoost, a inferência e a explicação ficam abaixo de meio milissegundo, e a explicação é dezessete vezes mais rápida que a do Random Forest.</p>
-    <p>Isso já indica o resultado do Random Forest. Um núcleo que classifica e explica atende só uns oitenta fluxos por segundo.</p>
+    <p>Esses tempos já indicam o resultado do Random Forest. Um núcleo que classifica e explica atende só uns oitenta fluxos por segundo.</p>
     <div class="avancar">▶ AVANÇAR SLIDE</div>
   </section>
   <section data-inicio="7:14" data-fim="7:56">
     <h2>Slide 12 · Latência de classificação · 7:14 a 7:56</h2>
     <p>O gráfico mostra o percentil noventa e cinco da latência de classificação, em escala logarítmica. A linha horizontal é o limite de um segundo.</p>
-    <p>À direita está o XGBoost. Todas as configurações ficam abaixo do limite nas três cargas. O pior caso é o Síncrono total com quatro cópias, com trezentos e cinquenta e nove milissegundos.</p>
-    <p>À esquerda está o Random Forest. Com uma cópia, o Síncrono total passa de seis segundos, e as outras configurações ficam entre cento e dez e duzentos e trinta e sete milissegundos. Com duas e quatro cópias, todas as configurações passam do limite, até o Sem XAI, porque os fluxos se acumulam nos picos de emissão.</p>
+    <p>À direita está o XGBoost. Todas as configurações ficam abaixo do limite nos três níveis de carga. O pior caso é o Síncrono total com quatro cópias, que chega a trezentos e cinquenta e nove milissegundos.</p>
+    <p>À esquerda está o Random Forest. Com uma cópia, o Síncrono total passa de seis segundos, e as outras configurações ficam entre cento e dez e duzentos e trinta e sete milissegundos. Com duas e quatro cópias, todas as configurações passam do limite, inclusive o Sem XAI, porque os fluxos se acumulam nos picos de emissão.</p>
     <div class="avancar">▶ AVANÇAR SLIDE</div>
   </section>
   <section data-inicio="7:56" data-fim="8:28">
     <h2>Slide 13 · Explicações: latência, fila e cobertura · 7:56 a 8:28</h2>
     <p>O Síncrono condicional explicou dois vírgula oito por cento dos fluxos pelo critério de probabilidade, que é a proporção de ataques do trecho, e zero vírgula um por cento pelo critério de incerteza.</p>
-    <p>O gráfico mostra a fila do Assíncrono com quatro cópias. No XGBoost, à direita, a fila nunca passou de trinta solicitações. No Random Forest, à esquerda, ela chegou ao limite de dez mil, e o NIDS descartou de cerca de quinhentas a cerca de cinco mil solicitações por execução.</p>
+    <p>O gráfico mostra a fila de explicações pendentes do Assíncrono com quatro cópias. No XGBoost, à direita, a fila nunca passou de trinta solicitações. No Random Forest, à esquerda, ela chegou ao limite de dez mil, e o NIDS descartou de cerca de quinhentas a cerca de cinco mil solicitações por execução.</p>
     <div class="avancar">▶ AVANÇAR SLIDE</div>
   </section>
   <section data-inicio="8:28" data-fim="9:18">
     <h2>Slide 14 · Viabilidade e discussão · 8:28 a 9:18</h2>
-    <p>No total, dezoito das trinta combinações foram viáveis. No XGBoost, foram viáveis todas menos uma, em que uma execução perdeu pacotes na captura. No Random Forest, só foram viáveis as combinações com uma cópia, e nenhuma delas no Síncrono total.</p>
+    <p>No total, dezoito das trinta combinações foram viáveis. No XGBoost, foram viáveis todas as combinações, menos uma, em que uma execução perdeu pacotes na captura. No Random Forest, só foram viáveis as combinações com uma cópia, exceto a do Síncrono total.</p>
     <p>As duas partes da hipótese se sustentam.</p>
-    <p>A primeira se sustenta porque a sobrecarga cresce com a carga. No XGBoost, o Síncrono total acrescentou oito vírgula seis milissegundos com uma cópia, vinte com duas e trezentos e dezoito com quatro.</p>
-    <p>A segunda se sustenta porque as alternativas reduzem a latência, mas custam em outra medida. O Síncrono condicional não teve sobrecarga perceptível, mas explicou menos de três por cento dos fluxos. O Assíncrono tira a explicação do caminho da classificação, mas não reduz o trabalho. Ele só o leva para outro núcleo.</p>
+    <p>A primeira se sustenta porque a sobrecarga de latência cresce com a carga. No XGBoost, o Síncrono total acrescentou ao p95 oito vírgula seis milissegundos com uma cópia, vinte com duas e trezentos e dezoito com quatro.</p>
+    <p>A segunda se sustenta porque as alternativas reduzem a sobrecarga de latência, mas custam em outra medida. O Síncrono condicional não teve sobrecarga perceptível, mas explicou menos de três por cento dos fluxos. O Assíncrono tira a explicação do caminho da classificação, mas não reduz o trabalho. Ele só o leva para outro núcleo.</p>
     <div class="avancar">▶ AVANÇAR SLIDE</div>
   </section>
   <section data-inicio="9:18" data-fim="9:57">
     <h2>Slide 15 · Considerações finais · 9:18 a 9:57</h2>
-    <p>Voltando à pergunta, a resposta, nas condições do experimento, varia com o classificador. Com o XGBoost, explicar todos os fluxos foi viável até quatro cópias, inclusive antes da entrega. Com o Random Forest, só foi viável no Assíncrono, com uma cópia.</p>
-    <p>As contribuições são a medição das quatro estratégias num mesmo NIDS e um ambiente em que a carga cresce sem mudar os atributos. O código e o guia de reprodução são públicos.</p>
+    <p>Nas condições do experimento, a resposta à pergunta depende do classificador. Com o XGBoost, explicar todos os fluxos foi viável até quatro cópias, inclusive antes da entrega. Com o Random Forest, isso só foi viável no Assíncrono, com uma cópia.</p>
+    <p>As contribuições são a medição das quatro estratégias num mesmo NIDS e um ambiente em que o nível de carga cresce sem mudar os atributos. O código e o guia de reprodução são públicos.</p>
     <p>Os resultados valem para uma máquina, um trecho de vinte minutos e cópias com picos coincidentes. Como trabalhos futuros, ficam testar picos desencontrados, outros ataques e políticas que decidem quando explicar.</p>
     <div class="avancar">▶ AVANÇAR SLIDE</div>
   </section>
