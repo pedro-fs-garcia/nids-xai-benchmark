@@ -1,0 +1,40 @@
+name: Publicar a apresentação no GitHub Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - papers/apresentacao.html
+      - papers/apresentacao.css
+      - papers/figuras/**
+      - .github/workflows/pages.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.implantacao.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Montar o site só com a apresentação
+        run: |
+          mkdir -p _site/figuras
+          cp papers/apresentacao.html _site/index.html
+          cp papers/apresentacao.css _site/
+          cp papers/figuras/latencia-classificacao.png papers/figuras/fila-explicacoes.png _site/figuras/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: implantacao
+        uses: actions/deploy-pages@v4
