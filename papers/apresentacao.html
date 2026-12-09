@@ -47,10 +47,9 @@
         <div class="ramo"><b>+ TreeSHAP</b> calcula a contribuição de cada atributo para a classificação</div>
       </div>
       <ul class="lista">
-        <li>Modelos de árvores têm bom desempenho em dados tabulares <span class="cit">(BREIMAN, 2001; CHEN; GUESTRIN, 2016)</span>, mas combinam muitas árvores. Por isso, o caminho de decisão não explica a previsão <span class="cit">(LUNDBERG et al., 2020)</span>.</li>
-        <li>Sem explicação, o analista de segurança de um sistema de detecção de intrusão em rede (NIDS) tem dificuldade para validar alertas e investigar falsos positivos.</li>
-        <li>Como o TreeSHAP é uma segunda operação por fluxo, além da inferência, ele pode atrasar a entrega da classificação, encher filas e, com carga alta, levar a descartes.</li>
-        <li>Dos 129 estudos de detecção de intrusão com aprendizado profundo explicável de uma revisão sistemática, só 12 relatam métrica de eficiência, e nenhum compara a latência antes e depois da explicação <span class="cit">(OGUNSEYI et al., 2026)</span>.</li>
+        <li>Num sistema de detecção de intrusão em rede (NIDS), modelos com muitas árvores detectam bem, mas o caminho de decisão não explica a previsão <span class="cit">(LUNDBERG et al., 2020)</span>.</li>
+        <li>O TreeSHAP é uma segunda operação por fluxo e pode atrasar a entrega da classificação, encher filas e causar descartes.</li>
+        <li>Em 129 estudos de detecção de intrusão explicável, só 12 relatam eficiência e nenhum compara a latência antes e depois da explicação <span class="cit">(OGUNSEYI et al., 2026)</span>.</li>
       </ul>
     </div>
   </div>
@@ -76,13 +75,13 @@
     </div>
     <div style="grid-column: 1 / -1">
       <p class="rotulo">Objetivo geral</p>
-      <p>Medir o custo de gerar explicações TreeSHAP num NIDS em operação, em latência, uso de recursos e cobertura explicativa, sob níveis de carga controlados.</p>
+      <p>Medir o custo de gerar explicações TreeSHAP num NIDS em operação, sob níveis de carga controlados.</p>
       <ol class="passos">
-        <li>Treinar Random Forest e XGBoost com o Improved CIC-IDS2017</li>
+        <li>Treinar Random Forest e XGBoost</li>
         <li>Implementar um NIDS com quatro estratégias de explicação</li>
-        <li>Emular uma rede que reproduza o tráfego em níveis de carga controlados, sem alterar os fluxos</li>
-        <li>Medir as latências, o uso de recursos, os descartes e a cobertura explicativa</li>
-        <li>Determinar as combinações em que explicar é viável</li>
+        <li>Emular a rede em níveis de carga controlados</li>
+        <li>Medir latência, recursos, descartes e cobertura explicativa</li>
+        <li>Determinar onde explicar é viável</li>
       </ol>
     </div>
   </div>
@@ -114,8 +113,8 @@
         <text x="74" y="50">folha</text>
       </svg>
       <h3>Árvore de decisão</h3>
-      <p>Cada nó interno compara um atributo do fluxo com um valor de corte e envia o fluxo a um de dois ramos, até uma folha, que guarda o valor de saída da árvore <span class="cit">(CHEN; GUESTRIN, 2016)</span>.</p>
-      <p class="secundario">A profundidade é o maior número de testes entre a raiz e uma folha.</p>
+      <p>Cada nó compara um atributo com um valor de corte e envia o fluxo a um de dois ramos, até uma folha <span class="cit">(CHEN; GUESTRIN, 2016)</span>.</p>
+      <p class="secundario">A profundidade é o maior número de testes até uma folha.</p>
     </div>
     <div class="cartao">
       <svg class="arq" viewBox="0 0 250 96" style="height: 8rem; margin-bottom: 1rem" role="img" aria-label="Três árvores treinadas de forma independente">
@@ -124,8 +123,8 @@
         <use href="#arv" x="170"/>
       </svg>
       <h3>Random Forest</h3>
-      <p>Combina árvores treinadas de forma independente, cada uma com registros de treino sorteados e, em cada nó, um subconjunto sorteado de atributos <span class="cit">(BREIMAN, 2001)</span>.</p>
-      <p class="secundario">A saída é a média das probabilidades de ataque dadas pelas árvores.</p>
+      <p>Árvores independentes, com registros e atributos sorteados <span class="cit">(BREIMAN, 2001)</span>.</p>
+      <p class="secundario">A saída é a média das probabilidades de ataque.</p>
     </div>
     <div class="cartao">
       <svg class="arq" viewBox="0 0 270 96" style="height: 8rem; margin-bottom: 1rem" role="img" aria-label="Três árvores treinadas em sequência">
@@ -136,8 +135,8 @@
         <use href="#arv" x="190"/>
       </svg>
       <h3>XGBoost</h3>
-      <p>Treina as árvores em sequência. Cada nova árvore é ajustada, a partir das anteriores, para reduzir a função de perda <span class="cit">(CHEN; GUESTRIN, 2016)</span>.</p>
-      <p class="secundario">A saída é a soma dos valores das folhas, um escore em log-odds que a função logística converte na probabilidade de ataque.</p>
+      <p>Árvores em sequência, cada uma ajustada às anteriores para reduzir a função de perda <span class="cit">(CHEN; GUESTRIN, 2016)</span>.</p>
+      <p class="secundario">A saída é a soma das folhas, em log-odds, convertida em probabilidade de ataque.</p>
     </div>
   </div>
 </section>
@@ -150,12 +149,12 @@
   </header>
   <div class="corpo grade" style="grid-template-columns: 1.5fr 1fr">
     <div class="pilha">
-      <p>Os valores de Shapley repartem a saída do classificador entre os atributos da entrada explicada <span class="cit">(LUNDBERG et al., 2020)</span>.</p>
+      <p>Os valores de Shapley repartem a saída do classificador entre os atributos <span class="cit">(LUNDBERG et al., 2020)</span>.</p>
       <div class="equacao">
         <span class="termo">saída explicada</span> = <span class="termo">valor de referência</span> +
         <span class="termo phi">φ<sub>1</sub></span> + <span class="termo phi">φ<sub>2</sub></span> + ⋯ + <span class="termo phi">φ<sub>80</sub></span>
       </div>
-      <p class="legenda">φ<sub>i</sub> é a contribuição do atributo <i>i</i>. Pela acurácia local, as contribuições somadas ao valor de referência reproduzem a saída explicada.</p>
+      <p class="legenda">φ<sub>i</sub> é a contribuição do atributo <i>i</i>.</p>
       <div class="custos">
         <div class="cartao">
           <p class="rotulo">Cálculo exato</p>
@@ -170,78 +169,21 @@
       </div>
     </div>
     <div class="pilha">
-      <p class="rotulo">Duas variantes</p>
+      <p class="rotulo">Como se obtém o valor de Shapley</p>
+      <ol class="numerada">
+        <li>O valor de referência é a saída esperada quando nenhum atributo é conhecido.</li>
+        <li>A contribuição de um atributo é a mudança na saída quando ele entra no grupo de atributos conhecidos.</li>
+        <li>O valor de Shapley é a média dessa contribuição sobre todas as ordens de entrada.</li>
+      </ol>
       <div class="variante usada">
-        <h3>Path-dependent <small>usada neste trabalho</small></h3>
-        <p>Num atributo desconhecido, segue os dois ramos, ponderados pela cobertura do nó. Como dispensa o conjunto de referência, o custo depende só da estrutura das árvores.</p>
-      </div>
-      <div class="variante">
-        <h3>Interventional</h3>
-        <p>Substitui o atributo pelos valores de um conjunto de referência. O custo cresce com o tamanho desse conjunto, um parâmetro arbitrário.</p>
+        <h3>TreeSHAP <small>variante path-dependent</small></h3>
+        <p>Dispensa o conjunto de referência. O custo depende só da estrutura das árvores.</p>
       </div>
     </div>
   </div>
 </section>
 
 <!-- 6 -->
-<section class="slide" id="latencia">
-  <header>
-    <p class="capitulo"><b>2</b>Fundamentação técnica</p>
-    <h2>Latência num NIDS</h2>
-  </header>
-  <div class="corpo">
-    <div class="definicoes">
-      <div class="cartao"><p class="formula">t₂ − t₁</p><p>Tempo de inferência</p><small>duração da chamada ao classificador</small></div>
-      <div class="cartao"><p class="formula">t₃ − t₀</p><p>Latência de classificação</p><small>do fim da extração até a classificação ficar disponível</small></div>
-      <div class="cartao"><p class="formula">t₄ − t₀</p><p>Latência de explicação</p><small>do fim da extração até a explicação ficar disponível</small></div>
-      <div class="cartao"><p class="formula">Δ Sem XAI</p><p>Sobrecarga de latência</p><small>diferença para o Sem XAI, com a mesma carga e o mesmo classificador</small></div>
-    </div>
-    <div class="tipos">
-      <span><i class="amostra espera"></i>espera antes do processo classificador</span>
-      <span><i class="amostra inferencia"></i>inferência</span>
-      <span><i class="amostra explicacao"></i>explicação</span>
-      <span><i class="amostra fila"></i>espera na fila de explicações</span>
-    </div>
-    <div class="lt">
-      <span></span>
-      <div class="eixo"><span style="--t:0">0 = t₀</span><span style="--t:5">5</span><span style="--t:10">10</span><span style="--t:15">15</span><span style="--t:20">20</span><span style="--t:25">25 ms</span></div>
-      <span class="cab">Latência de classificação</span>
-      <span class="cab">Latência de explicação</span>
-      <span class="cab">Sobrecarga de latência</span>
-
-      <span class="nome"><i class="chip" style="--cor: var(--sem-xai)"></i>Sem XAI</span>
-      <div class="trilha">
-        <span class="seg espera" style="--i:0; --d:3">3</span>
-        <span class="seg inferencia" style="--i:3; --d:5">5</span>
-        <span class="marco" style="--t:8">t₃</span>
-      </div>
-      <span class="valor">8 ms</span><span class="valor vazio">—</span><span class="valor vazio">—</span>
-
-      <span class="nome"><i class="chip" style="--cor: var(--sincrono-total)"></i>Síncrono total</span>
-      <div class="trilha">
-        <span class="seg espera" style="--i:0; --d:3">3</span>
-        <span class="seg inferencia" style="--i:3; --d:5">5</span>
-        <span class="seg explicacao" style="--i:8; --d:7">7</span>
-        <span class="marco" style="--t:15">t₃ = t₄</span>
-      </div>
-      <span class="valor">15 ms</span><span class="valor">15 ms</span><span class="valor">7 ms</span>
-
-      <span class="nome"><i class="chip" style="--cor: var(--assincrono)"></i>Assíncrono</span>
-      <div class="trilha dupla">
-        <span class="seg espera" style="--i:0; --d:3">3</span>
-        <span class="seg inferencia" style="--i:3; --d:5">5</span>
-        <span class="marco" style="--t:8">t₃</span>
-        <span class="seg fila abaixo" style="--i:8; --d:10">10</span>
-        <span class="seg explicacao abaixo" style="--i:18; --d:7">7</span>
-        <span class="marco abaixo" style="--t:25">t₄</span>
-      </div>
-      <span class="valor">8 ms</span><span class="valor">25 ms</span><span class="valor">0 ms</span>
-    </div>
-    <p class="nota-rodape">Valores ilustrativos. A definição de latência de detecção proposta por Dash e Acken (2026) não inclui a explicação; por isso o NIDS marca t₀ a t₄ em cada fluxo.</p>
-  </div>
-</section>
-
-<!-- 7 -->
 <section class="slide" id="arquitetura">
   <header>
     <p class="capitulo"><b>3</b>Desenvolvimento</p>
@@ -344,7 +286,7 @@
   </div>
 </section>
 
-<!-- 8 -->
+<!-- 7 -->
 <section class="slide" id="dados">
   <header>
     <p class="capitulo"><b>3</b>Desenvolvimento</p>
@@ -358,39 +300,35 @@
         <span class="claro" style="--p: 75.93">benigno 75,93%</span>
         <span class="escuro" style="--p: 24.07">ataque 24,07%</span>
       </div>
-      <p class="legenda" style="margin-bottom: 1.25rem">Os fluxos Attempted, sem comportamento malicioso, contam como benignos.</p>
+      <div style="margin-bottom: 1.25rem"></div>
       <div class="barra-prop">
         <span class="escuro" style="--p: 70">treino 70%</span>
         <span class="medio" style="--p: 15">validação</span>
         <span class="claro" style="--p: 15">teste</span>
       </div>
-      <p class="legenda" style="margin-bottom: 1.25rem">Divisão por grupos de registros idênticos, estratificada pelos 27 rótulos originais.</p>
+      <p class="legenda" style="margin-bottom: 1.25rem">Sem registros idênticos em conjuntos diferentes.</p>
       <ul class="lista pequeno">
-        <li>Os endereços, as portas e o instante ficam fora dos atributos, para o modelo não aprender as máquinas e os horários do laboratório.</li>
-        <li>Os dois comprimentos de cabeçalho também ficam fora, porque foram gravados em inteiros de 16 bits e diferem do que o extrator calcula.</li>
+        <li>Endereços, portas e instante ficam fora dos atributos, para o modelo não aprender o laboratório.</li>
       </ul>
     </div>
     <div>
       <table class="tabela">
         <thead><tr><th></th><th>Random Forest</th><th>XGBoost</th></tr></thead>
         <tbody>
-          <tr><th>Biblioteca</th><td>scikit-learn 1.9.1</td><td>XGBoost 3.4.1</td></tr>
           <tr><th>Árvores</th><td>100</td><td>100</td></tr>
           <tr><th>Profundidade máxima</th><td>12</td><td>6</td></tr>
           <tr><th>Saída explicada</th><td>probabilidade de ataque</td><td>escore em log-odds</td></tr>
-          <tr><th>Cálculo do TreeSHAP</th><td>extensão em C do shap</td><td>TreeSHAP do XGBoost</td></tr>
         </tbody>
       </table>
       <ul class="lista pequeno" style="margin-top: 1.25rem">
-        <li>A configuração foi escolhida entre três pelo maior F1 na validação. O limiar de classificação é 0,5.</li>
-        <li>Os modelos foram congelados antes de abrir o teste. Por isso, todas as estratégias usam os mesmos classificadores.</li>
-        <li>A biblioteca shap 0.54.1 foi usada sem alterações, na variante path-dependent.</li>
+        <li>Modelos congelados antes de abrir o teste, e iguais em todas as estratégias.</li>
+        <li>TreeSHAP na variante path-dependent.</li>
       </ul>
     </div>
   </div>
 </section>
 
-<!-- 9 -->
+<!-- 8 -->
 <section class="slide" id="estrategias">
   <header>
     <p class="capitulo"><b>3</b>Desenvolvimento</p>
@@ -404,8 +342,8 @@
           <span class="seg inferencia" style="--i:0; --d:12"></span>
           <span class="entrega" style="--t:12">entrega</span>
         </div>
-        <p>A classificação é entregue sem explicação.</p>
-        <p class="secundario">É a referência da sobrecarga de latência.</p>
+        <p>Classificação sem explicação.</p>
+        <p class="secundario">Referência da sobrecarga de latência.</p>
       </article>
       <article class="estrategia">
         <h3><i class="chip" style="--cor: var(--sincrono-total)"></i>Síncrono total</h3>
@@ -414,7 +352,7 @@
           <span class="seg explicacao" style="--i:12; --d:18"></span>
           <span class="entrega" style="--t:30">entrega</span>
         </div>
-        <p>Todo fluxo é explicado antes da entrega da classificação.</p>
+        <p>Todo fluxo é explicado antes da entrega.</p>
         <p class="secundario">t₃ = t₄.</p>
       </article>
       <article class="estrategia">
@@ -424,7 +362,7 @@
           <span class="seg explicacao talvez" style="--i:12; --d:18"></span>
           <span class="entrega" style="--t:30">entrega</span>
         </div>
-        <p>Só os fluxos selecionados são explicados antes da entrega. Com p = probabilidade de ataque:</p>
+        <p>Explica só os fluxos selecionados, com p a probabilidade de ataque.</p>
         <ul class="lista">
           <li><b>probabilidade:</b> p ≥ 0,5</li>
           <li><b>incerteza:</b> 0,1 ≤ p ≤ 0,9</li>
@@ -438,28 +376,36 @@
           <span class="seg fila abaixo" style="--i:12; --d:14"></span>
           <span class="seg explicacao abaixo" style="--i:26; --d:18"></span>
         </div>
-        <p>A classificação é entregue sem esperar. A solicitação vai para a fila de explicações pendentes.</p>
-        <p class="secundario">Um processo explicador, em outro núcleo, gera a explicação.</p>
+        <p>A classificação é entregue sem esperar.</p>
+        <p class="secundario">Um processo explicador, em outro núcleo, gera a explicação depois.</p>
       </article>
     </div>
     <div class="tres">
       <div class="cartao">
         <h3>Cinco configurações</h3>
-        <p>O Síncrono condicional entra com cada critério de seleção. Por isso, as quatro estratégias formam cinco configurações de explicação.</p>
+        <p>O Síncrono condicional entra com cada critério.</p>
       </div>
       <div class="cartao">
         <h3>Critério de incerteza</h3>
-        <p>Na validação, selecionou 0,21% dos registros no Random Forest e 0,04% no XGBoost. Esses registros contêm 187 dos 204 erros de classificação do Random Forest e 15 dos 32 do XGBoost.</p>
+        <p>Na validação, reuniu 187 dos 204 erros do Random Forest e 15 dos 32 do XGBoost.</p>
       </div>
       <div class="cartao">
         <h3>Filas limitadas</h3>
-        <p>Até 10.000 itens. O fluxo ou a solicitação que encontra a fila cheia é descartado e contado.</p>
+        <p>Até 10.000 itens. O excedente é descartado e contado.</p>
       </div>
     </div>
+    <p class="rotulo" style="margin: 1rem 0 .5rem">Medidas de latência</p>
+    <div class="definicoes" style="margin-bottom: .5rem">
+      <div class="cartao"><p class="formula">t₂ − t₁</p><p>Tempo de inferência</p><small>chamada ao classificador</small></div>
+      <div class="cartao"><p class="formula">t₃ − t₀</p><p>Latência de classificação</p><small>do fim da extração até a classificação</small></div>
+      <div class="cartao"><p class="formula">t₄ − t₀</p><p>Latência de explicação</p><small>do fim da extração até a explicação</small></div>
+      <div class="cartao"><p class="formula">Δ Sem XAI</p><p>Sobrecarga de latência</p><small>diferença para o Sem XAI</small></div>
+    </div>
+    <p class="legenda">A latência de detecção de Dash e Acken (2026) não inclui a explicação; por isso o NIDS marca t₀ a t₄ em cada fluxo.</p>
   </div>
 </section>
 
-<!-- 10 -->
+<!-- 9 -->
 <section class="slide" id="ambiente">
   <header>
     <p class="capitulo"><b>3</b>Desenvolvimento</p>
@@ -479,13 +425,12 @@
       </div>
       <div class="tipos" style="margin: -.5rem 0 1rem">
         <span><i class="amostra inferencia"></i>cópia 1, endereços originais</span>
-        <span><i class="amostra" style="background: var(--eixo)"></i>demais cópias, endereços IPv4 próprios</span>
+        <span><i class="amostra" style="background: var(--eixo)"></i>demais cópias, endereços próprios</span>
       </div>
       <ul class="lista pequeno">
-        <li>O Mininet <span class="cit">(LANTZ; HELLER; MCKEOWN, 2010)</span> liga 2 hosts diretamente. O tcpreplay-edit reproduz o tráfego na velocidade original, com a agregação de pacotes recebidos (GRO) desligada.</li>
-        <li>O trecho é de terça-feira, das 12:10 às 12:30 UTC, e tem 3.706.151 pacotes e 24.413 fluxos, dos quais 689 são ataques (FTP-Patator).</li>
-        <li>Cada fluxo de uma cópia tem os mesmos atributos do fluxo correspondente do trecho. Acelerar a reprodução mudaria os atributos. Com os intervalos entre pacotes divididos por 2, só 8 fluxos mantiveram os atributos temporais.</li>
-        <li>O processo classificador e o processo explicador rodam em núcleos de desempenho diferentes de um Intel Core i5-1334U.</li>
+        <li>O Mininet <span class="cit">(LANTZ; HELLER; MCKEOWN, 2010)</span> liga 2 hosts. O tcpreplay-edit reproduz o tráfego na velocidade original.</li>
+        <li>O trecho tem 20 min de uma terça-feira, 24.413 fluxos e 689 ataques (FTP-Patator).</li>
+        <li>Acelerar a reprodução mudaria os atributos. Por isso, cada cópia repete o trecho.</li>
       </ul>
     </div>
     <div>
@@ -500,15 +445,15 @@
       <p class="rotulo">Uma execução é viável quando</p>
       <ol class="numerada">
         <li>a latência de classificação fica em até 1&nbsp;s no p95 e 2&nbsp;s no p99;</li>
-        <li>nenhum fluxo é descartado na fila de saída do extrator;</li>
-        <li>no Assíncrono, a fila de explicações se estabiliza ou esvazia.</li>
+        <li>nenhum fluxo é descartado;</li>
+        <li>no Assíncrono, a fila de explicações pendentes não cresce até o fim.</li>
       </ol>
-      <p class="legenda">Uma combinação é viável quando as suas 3 execuções são viáveis. Os limites vieram de um piloto de 16 execuções. Cada execução leva cerca de 23 minutos.</p>
+      <p class="legenda">Uma combinação é viável quando as suas 3 execuções são viáveis.</p>
     </div>
   </div>
 </section>
 
-<!-- 11 -->
+<!-- 10 -->
 <section class="slide" id="deteccao">
   <header>
     <p class="capitulo"><b>4</b>Resultados</p>
@@ -520,12 +465,9 @@
       <table class="tabela">
         <thead><tr><th>Medida</th><th class="num">Random Forest</th><th class="num">XGBoost</th></tr></thead>
         <tbody>
-          <tr><th>Acurácia</th><td class="num">0,999194</td><td class="num">0,999746</td></tr>
           <tr><th>Precisão</th><td class="num">0,999974</td><td class="num">0,999881</td></tr>
           <tr><th>Recall</th><td class="num">0,996676</td><td class="num">0,999064</td></tr>
           <tr><th>F1</th><td class="num">0,998322</td><td class="num">0,999472</td></tr>
-          <tr><th>Taxa de falsos positivos</th><td class="num">0,000008</td><td class="num">0,000038</td></tr>
-          <tr><th>ROC-AUC</th><td class="num">0,999999</td><td class="num">0,999994</td></tr>
           <tr><th>Falsos negativos</th><td class="num">252</td><td class="num">71</td></tr>
           <tr><th>Falsos positivos</th><td class="num">2</td><td class="num">9</td></tr>
         </tbody>
@@ -546,14 +488,14 @@
         <span class="tipo">Explicação</span><span class="faixa"><span class="barra explicacao" style="--v: 0.434"></span><span class="valor">0,43</span></span>
       </div>
       <ul class="lista pequeno" style="margin-top: 1.25rem">
-        <li>A explicação do XGBoost foi 17 vezes mais rápida que a do Random Forest, mas as duas bibliotecas implementam o TreeSHAP de forma diferente.</li>
-        <li>No Random Forest, um núcleo atende cerca de 200 fluxos/s só classificando e cerca de 80 fluxos/s classificando e explicando. No XGBoost, os dois passam de 1.000 fluxos/s.</li>
+        <li>A explicação do XGBoost foi 17 vezes mais rápida que a do Random Forest.</li>
+        <li>Um núcleo que classifica e explica atende cerca de 80 fluxos/s no Random Forest e mais de 1.000 no XGBoost.</li>
       </ul>
     </div>
   </div>
 </section>
 
-<!-- 12 -->
+<!-- 11 -->
 <section class="slide" id="resultado-latencia">
   <header>
     <p class="capitulo"><b>4</b>Resultados</p>
@@ -569,13 +511,13 @@
     <ul class="conclusoes">
       <li><b>XGBoost</b>mediana do p95 entre 9,2 e 359 ms em todas as combinações.</li>
       <li><b>Random Forest, 1 cópia</b>de 110 a 237 ms; no Síncrono total, 6,3 s.</li>
-      <li><b>Random Forest, 2 e 4 cópias</b>acima de 4 s em todas as configurações, inclusive no Sem XAI.</li>
-      <li><b>Descartes</b>só no Síncrono total do Random Forest com 4 cópias, de 11,7% a 21,2% dos fluxos.</li>
+      <li><b>Random Forest, 2 e 4 cópias</b>acima de 4 s, inclusive no Sem XAI.</li>
+      <li><b>Descartes</b>só no Síncrono total do Random Forest com 4 cópias.</li>
     </ul>
   </div>
 </section>
 
-<!-- 13 -->
+<!-- 12 -->
 <section class="slide" id="explicacoes">
   <header>
     <p class="capitulo"><b>4</b>Resultados</p>
@@ -591,21 +533,21 @@
     <div class="tres" style="margin-top: .75rem">
       <div class="cartao">
         <h3><i class="chip" style="--cor: var(--cond-prob)"></i><i class="chip" style="--cor: var(--cond-inc)"></i>Síncrono condicional</h3>
-        <p>Explicou 2,8% dos fluxos pelo critério de probabilidade, a proporção de ataques do trecho, e 0,1% pelo critério de incerteza.</p>
+        <p>Explicou 2,8% dos fluxos pelo critério de probabilidade e 0,1% pelo de incerteza.</p>
       </div>
       <div class="cartao">
         <h3><i class="chip" style="--cor: var(--assincrono)"></i>Assíncrono, XGBoost</h3>
-        <p>A fila teve no máximo 30 solicitações. O p95 da latência de explicação ficou menos de 2 ms acima do p95 da latência de classificação.</p>
+        <p>A fila teve no máximo 30 solicitações.</p>
       </div>
       <div class="cartao">
         <h3><i class="chip" style="--cor: var(--assincrono)"></i>Assíncrono, Random Forest</h3>
-        <p>Com 1 cópia, o p95 da latência de explicação foi de 1,6 s. Com 4 cópias, a fila chegou a 10.000 solicitações e o NIDS descartou de 539 a 5.051.</p>
+        <p>Com 4 cópias, a fila chegou a 10.000 solicitações e o NIDS descartou de 539 a 5.051.</p>
       </div>
     </div>
   </div>
 </section>
 
-<!-- 14 -->
+<!-- 13 -->
 <section class="slide" id="viabilidade">
   <header>
     <p class="capitulo"><b>4</b>Resultados</p>
@@ -636,13 +578,13 @@
             <td class="ok">11,6 ms</td><td class="ok">23,3 ms</td><td class="ok">70,5 ms</td></tr>
         </tbody>
       </table>
-      <p class="legenda">Mediana do p95 da latência de classificação. As combinações viáveis têm as 3 execuções dentro dos critérios. † Uma execução perdeu pacotes na captura e teve p99 de 4.985 ms.</p>
-      <p class="legenda">No Random Forest com 2 cópias, até o Sem XAI foi inviável, pelo acúmulo de fluxos nos picos de emissão (até 508 fluxos num segundo), e não pela carga média, que ocupou o processo classificador por cerca de 19% do tempo.</p>
+      <p class="legenda">Mediana do p95 da latência de classificação. † Uma execução perdeu pacotes na captura.</p>
+      <p class="legenda">No Random Forest com 2 cópias, até o Sem XAI foi inviável, pelo acúmulo de fluxos nos picos de emissão.</p>
     </div>
     <div>
       <div class="hipotese">
         <h3><span class="selo">Sustentada</span>Hipótese, parte 1</h3>
-        <p>A sobrecarga de latência cresceu com a carga no Síncrono total e no Assíncrono.</p>
+        <p>A sobrecarga de latência cresceu com a carga.</p>
         <p class="legenda" style="margin: .5rem 0 0">Sobrecarga no p95 do XGBoost, em ms</p>
         <table class="sobrecarga">
           <thead><tr><th></th><th>1 cópia</th><th>2</th><th>4</th></tr></thead>
@@ -654,14 +596,14 @@
       </div>
       <div class="hipotese">
         <h3><span class="selo">Sustentada</span>Hipótese, parte 2</h3>
-        <p>O Síncrono condicional não teve sobrecarga de latência distinguível da do Sem XAI, mas explicou só 2,8% e 0,1% dos fluxos.</p>
-        <p>O Assíncrono tirou a explicação do caminho da classificação, mas não reduziu o trabalho. No Random Forest com 1 cópia, gastou 4,7 + 6,8 ms de CPU por fluxo, contra 11,7 ms no Síncrono total.</p>
+        <p>O Síncrono condicional não teve sobrecarga de latência perceptível, mas explicou só 2,8% e 0,1% dos fluxos.</p>
+        <p>O Assíncrono tirou a explicação do caminho da classificação, mas não reduziu o trabalho: gastou 4,7 + 6,8 ms de CPU por fluxo no Random Forest com 1 cópia, contra 11,7 ms no Síncrono total.</p>
       </div>
     </div>
   </div>
 </section>
 
-<!-- 15 -->
+<!-- 14 -->
 <section class="slide" id="conclusao">
   <header>
     <p class="capitulo"><b>5</b>Considerações finais</p>
@@ -671,42 +613,40 @@
     <div class="resposta">
       <p class="texto">Nas condições do experimento, a viabilidade depende do classificador.</p>
       <ul class="lista">
-        <li><b>XGBoost:</b> explicar foi viável em todas as configurações até 4 cópias, inclusive explicando todos os fluxos antes da entrega. A exceção foi o Síncrono condicional pelo critério de probabilidade com 4 cópias, porque uma execução perdeu pacotes.</li>
-        <li><b>Random Forest:</b> explicar todos os fluxos só foi viável no Assíncrono com 1 cópia, o único nível de carga em que o próprio Sem XAI foi viável.</li>
+        <li><b>XGBoost:</b> explicar foi viável até 4 cópias, inclusive todos os fluxos antes da entrega, exceto numa combinação com perda de pacotes.</li>
+        <li><b>Random Forest:</b> explicar todos os fluxos só foi viável no Assíncrono com 1 cópia.</li>
       </ul>
     </div>
     <div class="tres">
       <div class="cartao">
         <h3>Contribuições</h3>
         <ul class="lista pequeno">
-          <li>Medição das quatro estratégias num mesmo NIDS, com o mesmo caminho da classificação.</li>
-          <li>Ambiente em que a carga cresce sem alterar os atributos dos fluxos.</li>
-          <li>Código, configurações e guia de reprodução públicos.</li>
+          <li>Quatro estratégias medidas num mesmo NIDS.</li>
+          <li>Ambiente em que a carga cresce sem alterar os atributos.</li>
+          <li>Código e guia de reprodução públicos.</li>
         </ul>
       </div>
       <div class="cartao">
         <h3>Limitações</h3>
         <ul class="lista pequeno">
-          <li>Uma única máquina, que também reproduz o tráfego.</li>
-          <li>Trecho de 20 min de um dia, com ataques só de FTP-Patator.</li>
+          <li>Uma única máquina.</li>
+          <li>Trecho de 20 min, só com ataques FTP-Patator.</li>
           <li>Cópias com picos de emissão coincidentes.</li>
-          <li>Processo classificador em Python, com uma thread.</li>
         </ul>
       </div>
       <div class="cartao">
         <h3>Trabalhos futuros</h3>
         <ul class="lista pequeno">
-          <li>Reproduzir cópias com picos de emissão desencontrados.</li>
-          <li>Testar o tráfego de outros dias, com outros ataques.</li>
-          <li>Fixar a frequência dos núcleos, para separar as causas do aumento da inferência.</li>
-          <li>Avaliar políticas que escolhem a ação de explicação pela fila <span class="cit">(LE et al., 2026)</span>.</li>
+          <li>Cópias com picos de emissão desencontrados.</li>
+          <li>Outros dias e outros ataques.</li>
+          <li>Políticas que escolhem quando explicar <span class="cit">(LE et al., 2026)</span>.</li>
         </ul>
       </div>
     </div>
   </div>
 </section>
 
-<!-- 16 -->
+<!-- 15 -->
 <section class="slide encerramento" id="obrigado">
   <div class="capa-titulo">
     <div class="motivo"><i></i><i></i><i></i></div>
@@ -718,7 +658,7 @@
   <p class="repositorio"><a href="https://github.com/pedro-fs-garcia/nids-xai-benchmark" style="color: inherit">github.com/pedro-fs-garcia/nids-xai-benchmark</a></p>
 </section>
 
-<!-- 17 -->
+<!-- 16 -->
 <section class="slide" id="referencias">
   <header>
     <h2>Referências</h2>

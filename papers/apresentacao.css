@@ -592,12 +592,12 @@ table {
 }
 
 .definicoes .cartao {
-  padding: .875rem 1rem;
+  padding: .625rem 1rem;
 }
 
 .definicoes .formula {
-  margin: 0 0 .125rem;
-  font-size: 1.375rem;
+  margin: 0 0 .0625rem;
+  font-size: 1.125rem;
   font-weight: 700;
   letter-spacing: -.01em;
 }
@@ -638,69 +638,6 @@ table {
 .amostra.explicacao { background: var(--explicacao); }
 .amostra.fila { background: var(--explicacao-claro); outline: 1px solid var(--explicacao); outline-offset: -1px; }
 
-.lt {
-  --ms: 1.375rem;
-  display: grid;
-  grid-template-columns: 10rem calc(27 * var(--ms)) repeat(3, 6.75rem);
-  column-gap: 1rem;
-  row-gap: .75rem;
-  align-items: center;
-  font-size: .9375rem;
-}
-
-.lt .cab {
-  font-size: .8125rem;
-  font-weight: 600;
-  line-height: 1.25;
-  text-align: right;
-  color: var(--tinta-2);
-}
-
-.lt .nome {
-  font-weight: 600;
-}
-
-.lt .valor {
-  font-weight: 600;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-
-.lt .valor.vazio {
-  color: var(--tinta-3);
-  font-weight: 400;
-}
-
-.eixo {
-  position: relative;
-  align-self: end;
-  height: 1.5rem;
-  border-bottom: 1px solid var(--eixo);
-}
-
-.eixo span {
-  position: absolute;
-  bottom: .25rem;
-  left: calc(var(--t) * var(--ms));
-  transform: translateX(-50%);
-  font-size: .75rem;
-  color: var(--tinta-3);
-  font-variant-numeric: tabular-nums;
-}
-
-.eixo span:first-child {
-  transform: none;
-}
-
-.trilha {
-  position: relative;
-  height: 2.125rem;
-}
-
-.trilha.dupla {
-  height: 4.5rem;
-}
-
 .seg {
   position: absolute;
   top: 0;
@@ -721,17 +658,6 @@ table {
 .seg.inferencia { background: var(--inferencia); color: #fff; }
 .seg.explicacao { background: var(--explicacao); color: #fff; }
 .seg.fila { background: var(--explicacao-claro); color: var(--explicacao); }
-
-.marco {
-  position: absolute;
-  top: .45rem;
-  left: calc(var(--t) * var(--ms) + .375rem);
-  font-size: .8125rem;
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-.marco.abaixo { top: 2.825rem; }
 
 .nota-rodape {
   margin-top: 1.25rem;
@@ -904,7 +830,7 @@ table {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 1rem;
-  margin-bottom: 1.5rem;
+  margin-bottom: 1rem;
 }
 
 .estrategia {
@@ -934,7 +860,7 @@ table {
   --ms: .3rem;
   position: relative;
   height: 3.25rem;
-  margin: .625rem 0 .875rem;
+  margin: .5rem 0 .5rem;
 }
 
 .mini .seg {
