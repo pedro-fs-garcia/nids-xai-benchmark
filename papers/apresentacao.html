@@ -89,6 +89,60 @@
 </section>
 
 <!-- 4 -->
+<section class="slide" id="arvores">
+  <svg class="arq" width="0" height="0" style="position: absolute; width: 0; height: 0" aria-hidden="true">
+    <defs>
+      <g id="arv">
+        <path d="M40 14 L20 46 M40 14 L60 46 M20 46 L9 80 M20 46 L31 80" style="fill: none; stroke: var(--tinta-2); stroke-width: 1.75"/>
+        <circle cx="40" cy="14" r="9" style="fill: #fff; stroke: var(--eixo); stroke-width: 1.5"/>
+        <circle cx="20" cy="46" r="9" style="fill: #fff; stroke: var(--eixo); stroke-width: 1.5"/>
+        <rect x="53" y="39" width="14" height="14" rx="3" style="fill: var(--explicacao-claro); stroke: var(--explicacao); stroke-width: 1.5"/>
+        <rect x="2" y="73" width="14" height="14" rx="3" style="fill: var(--explicacao-claro); stroke: var(--explicacao); stroke-width: 1.5"/>
+        <rect x="24" y="73" width="14" height="14" rx="3" style="fill: var(--explicacao-claro); stroke: var(--explicacao); stroke-width: 1.5"/>
+      </g>
+    </defs>
+  </svg>
+  <header>
+    <p class="capitulo"><b>2</b>Fundamentação técnica</p>
+    <h2>Árvores de decisão, Random Forest e XGBoost</h2>
+  </header>
+  <div class="corpo grade" style="grid-template-columns: repeat(3, 1fr)">
+    <div class="cartao">
+      <svg class="arq" viewBox="0 0 200 96" style="height: 8rem; margin-bottom: 1rem" role="img" aria-label="Árvore de decisão com nós internos e folhas">
+        <use href="#arv"/>
+        <text x="56" y="18">atributo ≤ corte?</text>
+        <text x="74" y="50">folha</text>
+      </svg>
+      <h3>Árvore de decisão</h3>
+      <p>Cada nó interno compara um atributo do fluxo com um valor de corte e envia o fluxo a um de dois ramos, até uma folha, que guarda o valor de saída da árvore <span class="cit">(CHEN; GUESTRIN, 2016)</span>.</p>
+      <p class="secundario">A profundidade é o maior número de testes entre a raiz e uma folha.</p>
+    </div>
+    <div class="cartao">
+      <svg class="arq" viewBox="0 0 250 96" style="height: 8rem; margin-bottom: 1rem" role="img" aria-label="Três árvores treinadas de forma independente">
+        <use href="#arv" x="0"/>
+        <use href="#arv" x="85"/>
+        <use href="#arv" x="170"/>
+      </svg>
+      <h3>Random Forest</h3>
+      <p>Combina árvores treinadas de forma independente, cada uma com registros de treino sorteados e, em cada nó, um subconjunto sorteado de atributos <span class="cit">(BREIMAN, 2001)</span>.</p>
+      <p class="secundario">A saída é a média das probabilidades de ataque dadas pelas árvores.</p>
+    </div>
+    <div class="cartao">
+      <svg class="arq" viewBox="0 0 270 96" style="height: 8rem; margin-bottom: 1rem" role="img" aria-label="Três árvores treinadas em sequência">
+        <use href="#arv" x="0"/>
+        <text x="86" y="52" style="font-size: 22px; font-weight: 700">+</text>
+        <use href="#arv" x="95"/>
+        <text x="181" y="52" style="font-size: 22px; font-weight: 700">+</text>
+        <use href="#arv" x="190"/>
+      </svg>
+      <h3>XGBoost</h3>
+      <p>Treina as árvores em sequência. Cada nova árvore é ajustada, a partir das anteriores, para reduzir a função de perda <span class="cit">(CHEN; GUESTRIN, 2016)</span>.</p>
+      <p class="secundario">A saída é a soma dos valores das folhas, um escore em log-odds que a função logística converte na probabilidade de ataque.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 5 -->
 <section class="slide" id="treeshap">
   <header>
     <p class="capitulo"><b>2</b>Fundamentação técnica</p>
@@ -129,7 +183,7 @@
   </div>
 </section>
 
-<!-- 5 -->
+<!-- 6 -->
 <section class="slide" id="latencia">
   <header>
     <p class="capitulo"><b>2</b>Fundamentação técnica</p>
@@ -184,27 +238,6 @@
       <span class="valor">8 ms</span><span class="valor">25 ms</span><span class="valor">0 ms</span>
     </div>
     <p class="nota-rodape">Valores ilustrativos. A definição de latência de detecção proposta por Dash e Acken (2026) não inclui a explicação; por isso o NIDS marca t₀ a t₄ em cada fluxo.</p>
-  </div>
-</section>
-
-<!-- 6 -->
-<section class="slide" id="relacionados">
-  <header>
-    <p class="capitulo"><b>2</b>Fundamentação técnica</p>
-    <h2>Trabalhos relacionados</h2>
-  </header>
-  <div class="corpo">
-    <table class="tabela" style="font-size: 1rem">
-      <colgroup><col style="width: 24%"><col style="width: 50%"><col style="width: 26%"></colgroup>
-      <thead><tr><th>Trabalho</th><th>O que mede</th><th>Condição da medida</th></tr></thead>
-      <tbody>
-        <tr><th>Bertoli et al. (2020)</th><td>Árvore de decisão contra varreduras TCP num Raspberry Pi, com F1 de 0,96 no dataset, mas só 68% dos ataques detectados no sistema</td><td>Sistema em funcionamento, sem explicações</td></tr>
-        <tr><th>Nugraha, Jnanashree e Bauschert (2025)</th><td>TreeSHAP num classificador XGBoost, de 0,02 a 0,08&nbsp;s por explicação</td><td>Chamada isolada</td></tr>
-        <tr><th>Tolay (2026)</th><td>TreeSHAP em Random Forest e XGBoost, em lotes de 1 a 5.000 registros, e a economia de explicar só parte das previsões</td><td>Chamada isolada</td></tr>
-        <tr><th>Le et al. (2026)</th><td>Sete ações de explicação, escolhidas pela pressão de pacotes e pela dívida de explicações</td><td>Custos simulados, como pesos normalizados</td></tr>
-        <tr class="este"><th>Este trabalho</th><td>Latência de classificação e de explicação de cada fluxo, nas quatro estratégias e com dois classificadores</td><td>NIDS numa rede emulada, sob carga controlada</td></tr>
-      </tbody>
-    </table>
   </div>
 </section>
 
