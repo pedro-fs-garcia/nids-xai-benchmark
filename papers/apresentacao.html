@@ -167,6 +167,11 @@
           <p class="pequeno secundario">T árvores, L folhas e D profundidade</p>
         </div>
       </div>
+      <p class="rotulo" style="margin-top: 1.5rem">Por que esses métodos</p>
+      <ul class="lista pequeno">
+        <li>Entre os métodos de atribuição, só os valores de Shapley satisfazem a acurácia local, a consistência e a ausência de efeito <span class="cit">(LUNDBERG et al., 2020)</span>.</li>
+        <li>O TreeSHAP tem custo polinomial, em vez de exponencial.</li>
+      </ul>
     </div>
     <div class="pilha">
       <p class="rotulo">Como se obtém o valor de Shapley</p>
@@ -177,7 +182,8 @@
       </ol>
       <div class="variante usada">
         <h3>TreeSHAP <small>variante path-dependent</small></h3>
-        <p>Dispensa o conjunto de referência. O custo depende só da estrutura das árvores.</p>
+        <p>Dispensa o conjunto de referência, cujo tamanho seria um parâmetro arbitrário. Assim, o custo depende só da estrutura das árvores.</p>
+        <p>Em troca, pondera cada ramo pela proporção dos registros de treino que passaram por ele (cobertura do nó). Os valores são exatos para essa aproximação.</p>
       </div>
     </div>
   </div>
@@ -190,87 +196,98 @@
     <h2>Arquitetura do sistema</h2>
   </header>
   <div class="corpo">
-    <svg class="arq" viewBox="0 0 1168 332" role="img" aria-label="O host 1 reproduz cópias do trecho de captura pelo enlace virtual. No host 2, o extrator forma os fluxos, a fila de saída do extrator os entrega pelo pipe ao processo classificador, que escreve no canal de saída do NIDS. No Assíncrono, a solicitação de explicação vai para a fila de explicações pendentes e o processo explicador gera a explicação.">
+    <svg class="arq" viewBox="0 0 1168 346" role="img" aria-label="O host 1 reproduz cópias do trecho de captura pelo enlace virtual do Mininet. No host 2, o extrator forma os fluxos, a fila de saída do extrator os entrega pelo pipe ao processo classificador, que escreve no canal de saída do NIDS. No Assíncrono, a solicitação de explicação vai para a fila de explicações pendentes e o processo explicador gera a explicação.">
       <defs>
         <marker id="ponta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
           <path d="M0,0 L10,5 L0,10 z" fill="#52514e"/>
         </marker>
       </defs>
 
-      <rect class="host" x="1" y="30" width="170" height="270" rx="12"/>
-      <text class="t" x="18" y="60">Host 1</text>
-      <text x="18" y="82">tcpreplay-edit 4.6.2</text>
-      <text x="18" y="100">velocidade original</text>
-      <rect class="copia" x="18" y="116" width="136" height="28" rx="6"/>
-      <text x="30" y="135">cópia 1</text>
-      <rect class="copia" x="18" y="150" width="136" height="28" rx="6"/>
-      <text x="30" y="169">cópia 2</text>
-      <circle cx="86" cy="188" r="1.8" fill="#82817a"/>
-      <circle cx="86" cy="196" r="1.8" fill="#82817a"/>
-      <circle cx="86" cy="204" r="1.8" fill="#82817a"/>
-      <rect class="copia" x="18" y="214" width="136" height="28" rx="6"/>
-      <text x="30" y="233">cópia n</text>
-      <text x="18" y="268" style="font-size: 12px">nível de carga =</text>
-      <text x="18" y="284" style="font-size: 12px">nº de cópias</text>
+      <rect class="host" x="1" y="30" width="170" height="284" rx="12"/>
+      <text class="t" x="18" y="58">Host 1</text>
+      <text x="18" y="80">Reproduz o trecho de</text>
+      <text x="18" y="96">captura em cópias.</text>
+      <rect class="copia" x="18" y="112" width="136" height="28" rx="6"/>
+      <text x="30" y="131">cópia 1</text>
+      <rect class="copia" x="18" y="146" width="136" height="28" rx="6"/>
+      <text x="30" y="165">cópia 2</text>
+      <circle cx="86" cy="184" r="1.8" fill="#82817a"/>
+      <circle cx="86" cy="192" r="1.8" fill="#82817a"/>
+      <circle cx="86" cy="200" r="1.8" fill="#82817a"/>
+      <rect class="copia" x="18" y="210" width="136" height="28" rx="6"/>
+      <text x="30" y="229">cópia n</text>
+      <text x="18" y="264" style="font-size: 12px">nível de carga =</text>
+      <text x="18" y="280" style="font-size: 12px">nº de cópias</text>
+      <text x="18" y="300" style="font-size: 12px">tcpreplay-edit 4.6.2</text>
 
       <path class="ligacao" d="M171,116 H266" marker-end="url(#ponta)"/>
-      <text x="210" y="94" text-anchor="middle" style="font-size: 12px">enlace</text>
-      <text x="210" y="108" text-anchor="middle" style="font-size: 12px">virtual</text>
+      <text x="210" y="80" text-anchor="middle" style="font-size: 12px">enlace</text>
+      <text x="210" y="94" text-anchor="middle" style="font-size: 12px">virtual</text>
+      <text x="210" y="108" text-anchor="middle" style="font-size: 12px; font-weight: 700; fill: var(--tinta)">Mininet</text>
 
-      <rect class="host" x="250" y="1" width="916" height="328" rx="14"/>
+      <rect class="host" x="250" y="1" width="916" height="344" rx="14"/>
       <text class="t" x="270" y="32">Host 2 (NIDS)</text>
+      <text x="390" y="32">Recebe o tráfego, classifica cada fluxo e, conforme a estratégia, o explica.</text>
 
-      <rect class="caixa" x="270" y="56" width="186" height="120" rx="8"/>
-      <text class="t" x="284" y="84">Extrator</text>
-      <text x="284" y="108">Java, CICFlowMeter</text>
-      <text x="284" y="126">corrigido <tspan style="font-size: 12px">(ENGELEN, 2022)</tspan></text>
-      <text x="284" y="150">fluxos e 80 atributos</text>
+      <rect class="caixa" x="270" y="56" width="186" height="124" rx="8"/>
+      <text class="t" x="284" y="82">Extrator</text>
+      <text x="284" y="106">Agrupa os pacotes em</text>
+      <text x="284" y="124">fluxos e calcula os 80</text>
+      <text x="284" y="142">atributos de cada um.</text>
+      <text x="284" y="161" style="font-size: 11.5px">CICFlowMeter corrigido</text>
+      <text x="284" y="174" style="font-size: 10.5px">(ENGELEN, 2022)</text>
 
-      <path class="ligacao" d="M456,116 H504" marker-end="url(#ponta)"/>
-      <text class="marca" x="480" y="106" text-anchor="middle">t₀</text>
+      <path class="ligacao" d="M456,118 H504" marker-end="url(#ponta)"/>
+      <text class="marca" x="480" y="108" text-anchor="middle">t₀</text>
 
-      <rect class="caixa fila" x="506" y="56" width="156" height="120" rx="8"/>
-      <text class="t" x="520" y="84">Fila de saída</text>
-      <text class="t" x="520" y="102">do extrator</text>
-      <text x="520" y="128">até 10.000</text>
-      <text x="520" y="146">fluxos</text>
+      <rect class="caixa fila" x="506" y="56" width="156" height="124" rx="8"/>
+      <text class="t" x="520" y="82">Fila de saída</text>
+      <text class="t" x="520" y="100">do extrator</text>
+      <text x="520" y="124">Guarda os fluxos</text>
+      <text x="520" y="142">até a escrita</text>
+      <text x="520" y="160">no pipe.</text>
 
-      <path class="ligacao" d="M662,116 H710" marker-end="url(#ponta)"/>
-      <text x="686" y="106" text-anchor="middle">pipe</text>
+      <path class="ligacao" d="M662,118 H710" marker-end="url(#ponta)"/>
+      <text x="686" y="108" text-anchor="middle">pipe</text>
 
-      <rect class="caixa escura" x="712" y="56" width="210" height="120" rx="8"/>
+      <rect class="caixa escura" x="712" y="56" width="210" height="124" rx="8"/>
       <text class="t branco" x="726" y="82">Processo</text>
       <text class="t branco" x="726" y="100">classificador</text>
-      <text class="claro" x="726" y="124">Python, 1 thread</text>
-      <text class="claro" x="726" y="144">inferência, de t₁ a t₂</text>
-      <text class="claro" x="726" y="164">explicação, se síncrona</text>
+      <text x="908" y="82" text-anchor="end" style="font-size: 13px; font-weight: 700; fill: #b9aaf5">t₁ → t₂</text>
+      <text class="claro" x="726" y="124">Classifica cada fluxo e,</text>
+      <text class="claro" x="726" y="142">nas estratégias síncronas,</text>
+      <text class="claro" x="726" y="160">também o explica.</text>
 
-      <path class="ligacao" d="M922,116 H970" marker-end="url(#ponta)"/>
-      <text class="marca" x="946" y="106" text-anchor="middle">t₃</text>
+      <path class="ligacao" d="M922,118 H970" marker-end="url(#ponta)"/>
+      <text class="marca" x="946" y="108" text-anchor="middle">t₃</text>
 
-      <rect class="caixa" x="972" y="56" width="180" height="120" rx="8"/>
+      <rect class="caixa" x="972" y="56" width="180" height="124" rx="8"/>
       <text class="t" x="986" y="82">Canal de saída</text>
       <text class="t" x="986" y="100">do NIDS</text>
-      <text x="986" y="124">classificação</text>
-      <text x="986" y="144">disponível</text>
+      <text x="986" y="124">Arquivo em que cada</text>
+      <text x="986" y="142">classificação fica</text>
+      <text x="986" y="160">disponível.</text>
 
-      <rect class="regiao" x="700" y="208" width="460" height="112" rx="12"/>
-      <text class="roxo" x="688" y="272" text-anchor="end">só no Assíncrono</text>
+      <rect class="regiao" x="700" y="206" width="460" height="130" rx="12"/>
+      <text class="roxo" x="688" y="276" text-anchor="end">só no Assíncrono</text>
 
-      <path class="ligacao" d="M817,176 V222" marker-end="url(#ponta)"/>
+      <path class="ligacao" d="M817,180 V222" marker-end="url(#ponta)"/>
       <text x="827" y="204">solicitação</text>
 
-      <rect class="caixa fila" x="712" y="226" width="210" height="84" rx="8"/>
-      <text class="t" x="726" y="252">Fila de explicações</text>
-      <text class="t" x="726" y="270">pendentes</text>
-      <text x="726" y="294">até 10.000 solicitações</text>
+      <rect class="caixa fila" x="712" y="224" width="210" height="102" rx="8"/>
+      <text class="t" x="726" y="250">Fila de explicações</text>
+      <text class="t" x="726" y="268">pendentes</text>
+      <text x="726" y="292">Retém as solicitações</text>
+      <text x="726" y="310">até o explicador atendê-las.</text>
 
-      <path class="ligacao" d="M922,268 H970" marker-end="url(#ponta)"/>
+      <path class="ligacao" d="M922,275 H970" marker-end="url(#ponta)"/>
 
-      <rect class="caixa expl" x="972" y="226" width="180" height="84" rx="8"/>
-      <text class="t" x="986" y="252">Processo</text>
-      <text class="t" x="986" y="270">explicador</text>
-      <text x="986" y="294">outro núcleo · t₄</text>
+      <rect class="caixa expl" x="972" y="224" width="180" height="102" rx="8"/>
+      <text class="t" x="986" y="250">Processo</text>
+      <text class="t" x="986" y="268">explicador</text>
+      <text class="marca" x="1138" y="250" text-anchor="end">t₄</text>
+      <text x="986" y="292">Gera as explicações</text>
+      <text x="986" y="310">em outro núcleo.</text>
     </svg>
     <div class="crisp" style="margin-top: 1.25rem">
       <p class="rotulo">Processo de desenvolvimento CRISP-DM <span class="cit">(CHAPMAN et al., 2000)</span></p>
@@ -315,14 +332,18 @@
       <table class="tabela">
         <thead><tr><th></th><th>Random Forest</th><th>XGBoost</th></tr></thead>
         <tbody>
+          <tr><th>Biblioteca</th><td>scikit-learn 1.9.1</td><td>XGBoost 3.4.1</td></tr>
           <tr><th>Árvores</th><td>100</td><td>100</td></tr>
           <tr><th>Profundidade máxima</th><td>12</td><td>6</td></tr>
           <tr><th>Saída explicada</th><td>probabilidade de ataque</td><td>escore em log-odds</td></tr>
+          <tr><th>Cálculo do TreeSHAP</th><td>extensão em C do shap</td><td>TreeSHAP do XGBoost</td></tr>
         </tbody>
       </table>
       <ul class="lista pequeno" style="margin-top: 1.25rem">
+        <li>As bibliotecas, e o shap 0.54.1 para o TreeSHAP, foram usadas sem alterações. O trabalho escolhe as configurações.</li>
+        <li>Cada configuração foi escolhida entre três pelo maior F1 na validação. O custo do TreeSHAP cresce com o número de árvores, de folhas e a profundidade.</li>
+        <li>O Random Forest usa árvores mais profundas porque cada uma é treinada sozinha e a média reduz a variância. No XGBoost, cada árvore só corrige o erro das anteriores, e árvores rasas bastam.</li>
         <li>Modelos congelados antes de abrir o teste, e iguais em todas as estratégias.</li>
-        <li>TreeSHAP na variante path-dependent.</li>
       </ul>
     </div>
   </div>
@@ -339,8 +360,12 @@
       <article class="estrategia">
         <h3><i class="chip" style="--cor: var(--sem-xai)"></i>Sem XAI</h3>
         <div class="mini">
-          <span class="seg inferencia" style="--i:0; --d:12"></span>
-          <span class="entrega" style="--t:12">entrega</span>
+          <span class="seg espera" style="--i:0; --d:5"></span>
+          <span class="seg inferencia" style="--i:5; --d:10"></span>
+          <span class="entrega" style="--t:15">t₃ entrega</span>
+          <span class="tm" style="--t:0; transform: none">t₀</span>
+          <span class="tm" style="--t:5">t₁</span>
+          <span class="tm" style="--t:15">t₂</span>
         </div>
         <p>Classificação sem explicação.</p>
         <p class="secundario">Referência da sobrecarga de latência.</p>
@@ -348,19 +373,26 @@
       <article class="estrategia">
         <h3><i class="chip" style="--cor: var(--sincrono-total)"></i>Síncrono total</h3>
         <div class="mini">
-          <span class="seg inferencia" style="--i:0; --d:12"></span>
-          <span class="seg explicacao" style="--i:12; --d:18"></span>
-          <span class="entrega" style="--t:30">entrega</span>
+          <span class="seg espera" style="--i:0; --d:5"></span>
+          <span class="seg inferencia" style="--i:5; --d:10"></span>
+          <span class="seg explicacao" style="--i:15; --d:14"></span>
+          <span class="entrega" style="--t:29">t₃ = t₄ entrega</span>
+          <span class="tm" style="--t:0; transform: none">t₀</span>
+          <span class="tm" style="--t:5">t₁</span>
+          <span class="tm" style="--t:15">t₂</span>
         </div>
         <p>Todo fluxo é explicado antes da entrega.</p>
-        <p class="secundario">t₃ = t₄.</p>
       </article>
       <article class="estrategia">
         <h3><i class="chip" style="--cor: var(--cond-prob)"></i><i class="chip" style="--cor: var(--cond-inc)"></i>Síncrono condicional</h3>
         <div class="mini">
-          <span class="seg inferencia" style="--i:0; --d:12"></span>
-          <span class="seg explicacao talvez" style="--i:12; --d:18"></span>
-          <span class="entrega" style="--t:30">entrega</span>
+          <span class="seg espera" style="--i:0; --d:5"></span>
+          <span class="seg inferencia" style="--i:5; --d:10"></span>
+          <span class="seg explicacao talvez" style="--i:15; --d:14"></span>
+          <span class="entrega" style="--t:29">t₃ = t₄ entrega</span>
+          <span class="tm" style="--t:0; transform: none">t₀</span>
+          <span class="tm" style="--t:5">t₁</span>
+          <span class="tm" style="--t:15">t₂</span>
         </div>
         <p>Explica só os fluxos selecionados, com p a probabilidade de ataque.</p>
         <ul class="lista">
@@ -371,10 +403,15 @@
       <article class="estrategia">
         <h3><i class="chip" style="--cor: var(--assincrono)"></i>Assíncrono</h3>
         <div class="mini">
-          <span class="seg inferencia" style="--i:0; --d:12"></span>
-          <span class="entrega" style="--t:12">entrega</span>
-          <span class="seg fila abaixo" style="--i:12; --d:14"></span>
-          <span class="seg explicacao abaixo" style="--i:26; --d:18"></span>
+          <span class="seg espera" style="--i:0; --d:5"></span>
+          <span class="seg inferencia" style="--i:5; --d:10"></span>
+          <span class="entrega" style="--t:15">t₃ entrega</span>
+          <span class="seg fila abaixo" style="--i:15; --d:12"></span>
+          <span class="seg explicacao abaixo" style="--i:27; --d:14"></span>
+          <span class="entrega abaixo" style="--t:41">t₄</span>
+          <span class="tm" style="--t:0; transform: none">t₀</span>
+          <span class="tm" style="--t:5">t₁</span>
+          <span class="tm" style="--t:15">t₂</span>
         </div>
         <p>A classificação é entregue sem esperar.</p>
         <p class="secundario">Um processo explicador, em outro núcleo, gera a explicação depois.</p>
@@ -394,12 +431,35 @@
         <p>Até 10.000 itens. O excedente é descartado e contado.</p>
       </div>
     </div>
-    <p class="rotulo" style="margin: 1rem 0 .5rem">Medidas de latência</p>
-    <div class="definicoes" style="margin-bottom: .5rem">
-      <div class="cartao"><p class="formula">t₂ − t₁</p><p>Tempo de inferência</p><small>chamada ao classificador</small></div>
-      <div class="cartao"><p class="formula">t₃ − t₀</p><p>Latência de classificação</p><small>do fim da extração até a classificação</small></div>
-      <div class="cartao"><p class="formula">t₄ − t₀</p><p>Latência de explicação</p><small>do fim da extração até a explicação</small></div>
-      <div class="cartao"><p class="formula">Δ Sem XAI</p><p>Sobrecarga de latência</p><small>diferença para o Sem XAI</small></div>
+    <p class="rotulo" style="margin: .75rem 0 .375rem">Medidas de latência, a partir dos instantes que o NIDS marca em cada fluxo</p>
+    <div class="grade" style="grid-template-columns: 1fr 19rem; gap: 1.25rem; align-items: center">
+      <svg class="arq" viewBox="0 0 800 112" role="img" aria-label="Linha do tempo de um fluxo com os instantes t0 a t4 e as medidas de latência entre eles">
+        <defs>
+          <marker id="seta-t" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#82817a"/></marker>
+        </defs>
+        <path d="M30 28 H795" style="stroke: var(--eixo); stroke-width: 1.5" marker-end="url(#seta-t)"/>
+        <path d="M40 22 V34 M250 22 V34 M390 22 V34 M550 22 V34 M720 22 V34" style="stroke: var(--tinta-2); stroke-width: 1.5"/>
+        <g style="font-size: 15px; font-weight: 700; fill: var(--tinta)" text-anchor="middle">
+          <text x="40" y="15">t₀</text><text x="250" y="15">t₁</text><text x="390" y="15">t₂</text><text x="550" y="15">t₃</text><text x="720" y="15">t₄</text>
+        </g>
+        <g style="font-size: 12px; fill: var(--tinta-2)" text-anchor="middle">
+          <text x="34" y="50" text-anchor="start">fim da extração</text>
+          <text x="250" y="50">início da inferência</text>
+          <text x="390" y="50">fim da inferência</text>
+          <text x="550" y="50">classificação disponível</text>
+          <text x="720" y="50">explicação disponível</text>
+        </g>
+        <path d="M250 64 V72 H390 V64" style="fill: none; stroke: var(--inferencia); stroke-width: 2"/>
+        <text x="400" y="72" style="font-size: 12.5px; font-weight: 600; fill: var(--inferencia)">tempo de inferência = t₂ − t₁</text>
+        <path d="M40 82 V90 H550 V82" style="fill: none; stroke: var(--tinta); stroke-width: 2"/>
+        <text x="560" y="90" style="font-size: 12.5px; font-weight: 600; fill: var(--tinta)">latência de classificação = t₃ − t₀</text>
+        <path d="M40 100 V108 H720 V100" style="fill: none; stroke: var(--explicacao); stroke-width: 2"/>
+        <text x="712" y="104" text-anchor="end" style="font-size: 12.5px; font-weight: 600; fill: var(--explicacao)">latência de explicação = t₄ − t₀</text>
+      </svg>
+      <div class="cartao" style="padding: .75rem 1rem">
+        <h3 style="font-size: 1rem; margin-bottom: .25rem">Sobrecarga de latência</h3>
+        <p class="pequeno" style="margin: 0">Latência de classificação da estratégia menos a do Sem XAI, com a mesma carga e o mesmo classificador.</p>
+      </div>
     </div>
     <p class="legenda">A latência de detecção de Dash e Acken (2026) não inclui a explicação; por isso o NIDS marca t₀ a t₄ em cada fluxo.</p>
   </div>
@@ -488,7 +548,7 @@
         <span class="tipo">Explicação</span><span class="faixa"><span class="barra explicacao" style="--v: 0.434"></span><span class="valor">0,43</span></span>
       </div>
       <ul class="lista pequeno" style="margin-top: 1.25rem">
-        <li>A explicação do XGBoost foi 17 vezes mais rápida que a do Random Forest.</li>
+        <li>A explicação do XGBoost foi 17 vezes mais rápida que a do Random Forest, mas as duas bibliotecas implementam o TreeSHAP de forma diferente.</li>
         <li>Um núcleo que classifica e explica atende cerca de 80 fluxos/s no Random Forest e mais de 1.000 no XGBoost.</li>
       </ul>
     </div>
@@ -509,6 +569,7 @@
       <figcaption class="legenda">p95 da latência de classificação, em ms. O ponto é a mediana das 3 execuções, a barra vai do mínimo ao máximo e o eixo é logarítmico. Fonte: elaborada pelo autor.</figcaption>
     </figure>
     <ul class="conclusoes">
+      <li><b>Pacotes por segundo</b>3.088 com 1 cópia, 6.177 com 2 e 12.354 com 4. <small style="display: block; margin-top: .25rem; color: var(--tinta-2)">98,4% TCP, 1,6% UDP e menos de 0,1% ICMP e outros.</small></li>
       <li><b>XGBoost</b>mediana do p95 entre 9,2 e 359 ms em todas as combinações.</li>
       <li><b>Random Forest, 1 cópia</b>de 110 a 237 ms; no Síncrono total, 6,3 s.</li>
       <li><b>Random Forest, 2 e 4 cópias</b>acima de 4 s, inclusive no Sem XAI.</li>
@@ -521,27 +582,35 @@
 <section class="slide" id="explicacoes">
   <header>
     <p class="capitulo"><b>4</b>Resultados</p>
-    <h2>Explicações: latência, fila e cobertura explicativa</h2>
+    <h2>Cobertura explicativa e fila de explicações pendentes</h2>
   </header>
   <div class="corpo">
+    <p class="pequeno" style="margin: 0 0 .5rem">Quantos fluxos cada configuração explicou e, no Assíncrono, se a fila de explicações pendentes acompanhou a carga.</p>
     <figure class="figura">
-      <div class="recorte" style="aspect-ratio: 2250 / 642">
-        <img src="figuras/fila-explicacoes.png" style="margin-top: -55.556%" alt="Tamanho da fila de explicações pendentes ao longo das execuções do Assíncrono com 4 cópias, no Random Forest e no XGBoost">
+      <div class="recorte" style="aspect-ratio: 2250 / 642; width: 86%; margin: 0 auto">
+        <img src="figuras/fila-explicacoes.png" style="margin-top: -55.556%" alt="Tamanho da fila de explicações pendentes ao longo das 3 execuções do Assíncrono com 4 cópias, no Random Forest e no XGBoost">
       </div>
-      <figcaption class="legenda">Fila de explicações pendentes no Assíncrono com 4 cópias, nas 3 execuções, pelo tempo desde o primeiro fluxo emitido, em s. Fonte: elaborada pelo autor.</figcaption>
+      <figcaption class="legenda">Fila de explicações pendentes do Assíncrono com 4 cópias, pelo tempo desde o primeiro fluxo emitido, em s. Cada linha é uma das 3 execuções. As escalas verticais diferem, até 10.000 solicitações no Random Forest e até 30 no XGBoost. Fonte: elaborada pelo autor.</figcaption>
     </figure>
-    <div class="tres" style="margin-top: .75rem">
+    <div class="tres" style="margin-top: .625rem">
       <div class="cartao">
-        <h3><i class="chip" style="--cor: var(--cond-prob)"></i><i class="chip" style="--cor: var(--cond-inc)"></i>Síncrono condicional</h3>
-        <p>Explicou 2,8% dos fluxos pelo critério de probabilidade e 0,1% pelo de incerteza.</p>
-      </div>
-      <div class="cartao">
-        <h3><i class="chip" style="--cor: var(--assincrono)"></i>Assíncrono, XGBoost</h3>
-        <p>A fila teve no máximo 30 solicitações.</p>
+        <h3>Cobertura explicativa <span style="font-size: .75rem; font-weight: 400; color: var(--tinta-2)">(fluxos explicados, mediana)</span></h3>
+        <table class="tabela" style="font-size: .8125rem">
+          <tbody>
+            <tr><th style="padding: .1875rem .5rem .1875rem 0"><i class="chip" style="--cor: var(--sincrono-total)"></i>Síncrono total</th><td class="num" style="padding: .1875rem 0">100%</td></tr>
+            <tr><th style="padding: .1875rem .5rem .1875rem 0"><i class="chip" style="--cor: var(--cond-prob)"></i>Condicional, probabilidade</th><td class="num" style="padding: .1875rem 0">2,8%</td></tr>
+            <tr><th style="padding: .1875rem .5rem .1875rem 0"><i class="chip" style="--cor: var(--cond-inc)"></i>Condicional, incerteza</th><td class="num" style="padding: .1875rem 0">0,1%</td></tr>
+            <tr><th style="padding: .1875rem .5rem .1875rem 0; border-bottom: none"><i class="chip" style="--cor: var(--assincrono)"></i>Assíncrono</th><td class="num" style="padding: .1875rem 0; border-bottom: none">95,9 a 100%</td></tr>
+          </tbody>
+        </table>
       </div>
       <div class="cartao">
         <h3><i class="chip" style="--cor: var(--assincrono)"></i>Assíncrono, Random Forest</h3>
-        <p>Com 4 cópias, a fila chegou a 10.000 solicitações e o NIDS descartou de 539 a 5.051.</p>
+        <p>Com 4 cópias, a fila chegou ao limite de 10.000 solicitações, e o NIDS descartou de 539 a 5.051. Por isso, a cobertura caiu para 95,9% na mediana.</p>
+      </div>
+      <div class="cartao">
+        <h3><i class="chip" style="--cor: var(--assincrono)"></i>Assíncrono, XGBoost</h3>
+        <p>Com 4 cópias, a fila teve no máximo 30 solicitações, e todos os fluxos foram explicados.</p>
       </div>
     </div>
   </div>

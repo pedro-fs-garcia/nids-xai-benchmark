@@ -830,7 +830,7 @@ table {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 1rem;
-  margin-bottom: 1rem;
+  margin-bottom: .625rem;
 }
 
 .estrategia {
@@ -859,7 +859,7 @@ table {
 .mini {
   --ms: .3rem;
   position: relative;
-  height: 3.25rem;
+  height: 3.875rem;
   margin: .5rem 0 .5rem;
 }
 
@@ -869,7 +869,7 @@ table {
 }
 
 .mini .seg.abaixo {
-  top: 1.75rem;
+  top: 2.5rem;
 }
 
 .mini .seg.talvez {
@@ -885,12 +885,22 @@ table {
   white-space: nowrap;
 }
 
+.mini .tm {
+  position: absolute;
+  top: 1.4375rem;
+  left: calc(var(--t) * var(--ms));
+  transform: translateX(-50%);
+  font-size: .75rem;
+  font-weight: 700;
+  color: var(--tinta-2);
+}
+
 .mini .entrega::before {
   content: "▸ ";
 }
 
 .mini .entrega.abaixo {
-  top: 1.8125rem;
+  top: 2.5625rem;
   color: var(--explicacao);
 }
 
