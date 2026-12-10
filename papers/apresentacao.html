@@ -47,7 +47,7 @@
         <div class="ramo"><b>+ TreeSHAP</b> calcula a contribuição de cada atributo para a classificação</div>
       </div>
       <ul class="lista">
-        <li>Num sistema de detecção de intrusão em rede (NIDS), modelos com muitas árvores detectam bem, mas o caminho de decisão não explica a previsão <span class="cit">(LUNDBERG et al., 2020)</span>.</li>
+        <li>Num sistema de detecção de intrusão em rede (NIDS), modelos com muitas árvores, como o Random Forest <span class="cit">(BREIMAN, 2001)</span> e o XGBoost <span class="cit">(CHEN; GUESTRIN, 2016)</span>, detectam bem, mas o caminho de decisão não explica a previsão <span class="cit">(LUNDBERG et al., 2020)</span>.</li>
         <li>O TreeSHAP é uma segunda operação por fluxo e pode atrasar a entrega da classificação, encher filas e causar descartes.</li>
         <li>Em 129 estudos de detecção de intrusão explicável, só 12 relatam eficiência e nenhum compara a latência antes e depois da explicação <span class="cit">(OGUNSEYI et al., 2026)</span>.</li>
       </ul>
@@ -136,7 +136,7 @@
       </svg>
       <h3>XGBoost</h3>
       <p>Árvores em sequência, cada uma ajustada às anteriores para reduzir a função de perda <span class="cit">(CHEN; GUESTRIN, 2016)</span>.</p>
-      <p class="secundario">A saída é a soma das folhas, em log-odds, convertida em probabilidade de ataque.</p>
+      <p class="secundario">A saída é a soma das folhas, em log-odds, convertida em probabilidade de ataque. A própria biblioteca faz essa conversão e entrega ao NIDS a probabilidade.</p>
     </div>
   </div>
 </section>
@@ -190,120 +190,6 @@
 </section>
 
 <!-- 6 -->
-<section class="slide" id="arquitetura">
-  <header>
-    <p class="capitulo"><b>3</b>Desenvolvimento</p>
-    <h2>Arquitetura do sistema</h2>
-  </header>
-  <div class="corpo">
-    <svg class="arq" viewBox="0 0 1168 346" role="img" aria-label="O host 1 reproduz cópias do trecho de captura pelo enlace virtual do Mininet. No host 2, o extrator forma os fluxos, a fila de saída do extrator os entrega pelo pipe ao processo classificador, que escreve no canal de saída do NIDS. No Assíncrono, a solicitação de explicação vai para a fila de explicações pendentes e o processo explicador gera a explicação.">
-      <defs>
-        <marker id="ponta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
-          <path d="M0,0 L10,5 L0,10 z" fill="#52514e"/>
-        </marker>
-      </defs>
-
-      <rect class="host" x="1" y="30" width="170" height="284" rx="12"/>
-      <text class="t" x="18" y="58">Host 1</text>
-      <text x="18" y="80">Reproduz o trecho de</text>
-      <text x="18" y="96">captura em cópias.</text>
-      <rect class="copia" x="18" y="112" width="136" height="28" rx="6"/>
-      <text x="30" y="131">cópia 1</text>
-      <rect class="copia" x="18" y="146" width="136" height="28" rx="6"/>
-      <text x="30" y="165">cópia 2</text>
-      <circle cx="86" cy="184" r="1.8" fill="#82817a"/>
-      <circle cx="86" cy="192" r="1.8" fill="#82817a"/>
-      <circle cx="86" cy="200" r="1.8" fill="#82817a"/>
-      <rect class="copia" x="18" y="210" width="136" height="28" rx="6"/>
-      <text x="30" y="229">cópia n</text>
-      <text x="18" y="264" style="font-size: 12px">nível de carga =</text>
-      <text x="18" y="280" style="font-size: 12px">nº de cópias</text>
-      <text x="18" y="300" style="font-size: 12px">tcpreplay-edit 4.6.2</text>
-
-      <path class="ligacao" d="M171,116 H266" marker-end="url(#ponta)"/>
-      <text x="210" y="80" text-anchor="middle" style="font-size: 12px">enlace</text>
-      <text x="210" y="94" text-anchor="middle" style="font-size: 12px">virtual</text>
-      <text x="210" y="108" text-anchor="middle" style="font-size: 12px; font-weight: 700; fill: var(--tinta)">Mininet</text>
-
-      <rect class="host" x="250" y="1" width="916" height="344" rx="14"/>
-      <text class="t" x="270" y="32">Host 2 (NIDS)</text>
-      <text x="390" y="32">Recebe o tráfego, classifica cada fluxo e, conforme a estratégia, o explica.</text>
-
-      <rect class="caixa" x="270" y="56" width="186" height="124" rx="8"/>
-      <text class="t" x="284" y="82">Extrator</text>
-      <text x="284" y="106">Agrupa os pacotes em</text>
-      <text x="284" y="124">fluxos e calcula os 80</text>
-      <text x="284" y="142">atributos de cada um.</text>
-      <text x="284" y="161" style="font-size: 11.5px">CICFlowMeter corrigido</text>
-      <text x="284" y="174" style="font-size: 10.5px">(ENGELEN, 2022)</text>
-
-      <path class="ligacao" d="M456,118 H504" marker-end="url(#ponta)"/>
-      <text class="marca" x="480" y="108" text-anchor="middle">t₀</text>
-
-      <rect class="caixa fila" x="506" y="56" width="156" height="124" rx="8"/>
-      <text class="t" x="520" y="82">Fila de saída</text>
-      <text class="t" x="520" y="100">do extrator</text>
-      <text x="520" y="124">Guarda os fluxos</text>
-      <text x="520" y="142">até a escrita</text>
-      <text x="520" y="160">no pipe.</text>
-
-      <path class="ligacao" d="M662,118 H710" marker-end="url(#ponta)"/>
-      <text x="686" y="108" text-anchor="middle">pipe</text>
-
-      <rect class="caixa escura" x="712" y="56" width="210" height="124" rx="8"/>
-      <text class="t branco" x="726" y="82">Processo</text>
-      <text class="t branco" x="726" y="100">classificador</text>
-      <text x="908" y="82" text-anchor="end" style="font-size: 13px; font-weight: 700; fill: #b9aaf5">t₁ → t₂</text>
-      <text class="claro" x="726" y="124">Classifica cada fluxo e,</text>
-      <text class="claro" x="726" y="142">nas estratégias síncronas,</text>
-      <text class="claro" x="726" y="160">também o explica.</text>
-
-      <path class="ligacao" d="M922,118 H970" marker-end="url(#ponta)"/>
-      <text class="marca" x="946" y="108" text-anchor="middle">t₃</text>
-
-      <rect class="caixa" x="972" y="56" width="180" height="124" rx="8"/>
-      <text class="t" x="986" y="82">Canal de saída</text>
-      <text class="t" x="986" y="100">do NIDS</text>
-      <text x="986" y="124">Arquivo em que cada</text>
-      <text x="986" y="142">classificação fica</text>
-      <text x="986" y="160">disponível.</text>
-
-      <rect class="regiao" x="700" y="206" width="460" height="130" rx="12"/>
-      <text class="roxo" x="688" y="276" text-anchor="end">só no Assíncrono</text>
-
-      <path class="ligacao" d="M817,180 V222" marker-end="url(#ponta)"/>
-      <text x="827" y="204">solicitação</text>
-
-      <rect class="caixa fila" x="712" y="224" width="210" height="102" rx="8"/>
-      <text class="t" x="726" y="250">Fila de explicações</text>
-      <text class="t" x="726" y="268">pendentes</text>
-      <text x="726" y="292">Retém as solicitações</text>
-      <text x="726" y="310">até o explicador atendê-las.</text>
-
-      <path class="ligacao" d="M922,275 H970" marker-end="url(#ponta)"/>
-
-      <rect class="caixa expl" x="972" y="224" width="180" height="102" rx="8"/>
-      <text class="t" x="986" y="250">Processo</text>
-      <text class="t" x="986" y="268">explicador</text>
-      <text class="marca" x="1138" y="250" text-anchor="end">t₄</text>
-      <text x="986" y="292">Gera as explicações</text>
-      <text x="986" y="310">em outro núcleo.</text>
-    </svg>
-    <div class="crisp" style="margin-top: 1.25rem">
-      <p class="rotulo">Processo de desenvolvimento CRISP-DM <span class="cit">(CHAPMAN et al., 2000)</span></p>
-      <ol>
-        <li>Entendimento do negócio</li>
-        <li>Entendimento dos dados</li>
-        <li>Preparação dos dados</li>
-        <li>Modelagem</li>
-        <li>Avaliação</li>
-        <li class="atual">Implantação<small>NIDS, estratégias, rede emulada e medições sob carga</small></li>
-      </ol>
-    </div>
-  </div>
-</section>
-
-<!-- 7 -->
 <section class="slide" id="dados">
   <header>
     <p class="capitulo"><b>3</b>Desenvolvimento</p>
@@ -349,7 +235,7 @@
   </div>
 </section>
 
-<!-- 8 -->
+<!-- 7 -->
 <section class="slide" id="estrategias">
   <header>
     <p class="capitulo"><b>3</b>Desenvolvimento</p>
@@ -465,6 +351,120 @@
   </div>
 </section>
 
+<!-- 8 -->
+<section class="slide" id="arquitetura">
+  <header>
+    <p class="capitulo"><b>3</b>Desenvolvimento</p>
+    <h2>Arquitetura do sistema</h2>
+  </header>
+  <div class="corpo">
+    <svg class="arq" viewBox="0 0 1168 346" role="img" aria-label="O host 1 reproduz cópias do trecho de captura pelo enlace virtual do Mininet. No host 2, o extrator forma os fluxos, a fila de saída do extrator os entrega pelo pipe ao processo classificador, que escreve no canal de saída do NIDS. No Assíncrono, a solicitação de explicação vai para a fila de explicações pendentes e o processo explicador gera a explicação.">
+      <defs>
+        <marker id="ponta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+          <path d="M0,0 L10,5 L0,10 z" fill="#52514e"/>
+        </marker>
+      </defs>
+
+      <rect class="host" x="1" y="30" width="170" height="284" rx="12"/>
+      <text class="t" x="18" y="58">Host 1</text>
+      <text x="18" y="80">Reproduz o trecho de</text>
+      <text x="18" y="96">captura em cópias.</text>
+      <rect class="copia" x="18" y="112" width="136" height="28" rx="6"/>
+      <text x="30" y="131">cópia 1</text>
+      <rect class="copia" x="18" y="146" width="136" height="28" rx="6"/>
+      <text x="30" y="165">cópia 2</text>
+      <circle cx="86" cy="184" r="1.8" fill="#82817a"/>
+      <circle cx="86" cy="192" r="1.8" fill="#82817a"/>
+      <circle cx="86" cy="200" r="1.8" fill="#82817a"/>
+      <rect class="copia" x="18" y="210" width="136" height="28" rx="6"/>
+      <text x="30" y="229">cópia n</text>
+      <text x="18" y="264" style="font-size: 12px">nível de carga =</text>
+      <text x="18" y="280" style="font-size: 12px">nº de cópias</text>
+      <text x="18" y="300" style="font-size: 12px">tcpreplay-edit 4.6.2</text>
+
+      <path class="ligacao" d="M171,116 H266" marker-end="url(#ponta)"/>
+      <text x="210" y="80" text-anchor="middle" style="font-size: 12px">enlace</text>
+      <text x="210" y="94" text-anchor="middle" style="font-size: 12px">virtual</text>
+      <text x="210" y="108" text-anchor="middle" style="font-size: 12px; font-weight: 700; fill: var(--tinta)">Mininet</text>
+
+      <rect class="host" x="250" y="1" width="916" height="344" rx="14"/>
+      <text class="t" x="270" y="32">Host 2 (NIDS)</text>
+      <text x="390" y="32">Recebe o tráfego, classifica cada fluxo e, conforme a estratégia, o explica.</text>
+
+      <rect class="caixa" x="270" y="56" width="186" height="124" rx="8"/>
+      <text class="t" x="284" y="82">Extrator</text>
+      <text x="284" y="106">Agrupa os pacotes em</text>
+      <text x="284" y="124">fluxos e calcula os 80</text>
+      <text x="284" y="142">atributos de cada um.</text>
+      <text x="284" y="161" style="font-size: 11.5px">CICFlowMeter corrigido</text>
+      <text x="284" y="174" style="font-size: 10.5px">(ENGELEN, 2022)</text>
+
+      <path class="ligacao" d="M456,118 H504" marker-end="url(#ponta)"/>
+      <text class="marca" x="480" y="108" text-anchor="middle">t₀</text>
+
+      <rect class="caixa fila" x="506" y="56" width="156" height="124" rx="8"/>
+      <text class="t" x="520" y="82">Fila de saída</text>
+      <text class="t" x="520" y="100">do extrator</text>
+      <text x="520" y="124">Guarda os fluxos</text>
+      <text x="520" y="142">até a escrita</text>
+      <text x="520" y="160">no pipe.</text>
+
+      <path class="ligacao" d="M662,118 H710" marker-end="url(#ponta)"/>
+      <text x="686" y="108" text-anchor="middle">pipe</text>
+
+      <rect class="caixa escura" x="712" y="56" width="210" height="124" rx="8"/>
+      <text class="t branco" x="726" y="82">Processo</text>
+      <text class="t branco" x="726" y="100">classificador</text>
+      <text x="908" y="82" text-anchor="end" style="font-size: 13px; font-weight: 700; fill: #b9aaf5">t₁ → t₂</text>
+      <text class="claro" x="726" y="124">Classifica cada fluxo e,</text>
+      <text class="claro" x="726" y="142">nas estratégias síncronas,</text>
+      <text class="claro" x="726" y="160">também o explica.</text>
+
+      <path class="ligacao" d="M922,118 H970" marker-end="url(#ponta)"/>
+      <text class="marca" x="946" y="108" text-anchor="middle">t₃</text>
+
+      <rect class="caixa" x="972" y="56" width="180" height="124" rx="8"/>
+      <text class="t" x="986" y="82">Canal de saída</text>
+      <text class="t" x="986" y="100">do NIDS</text>
+      <text x="986" y="124">Arquivo em que cada</text>
+      <text x="986" y="142">classificação fica</text>
+      <text x="986" y="160">disponível.</text>
+
+      <rect class="regiao" x="700" y="206" width="460" height="130" rx="12"/>
+      <text class="roxo" x="688" y="276" text-anchor="end">só no Assíncrono</text>
+
+      <path class="ligacao" d="M817,180 V222" marker-end="url(#ponta)"/>
+      <text x="827" y="204">solicitação</text>
+
+      <rect class="caixa fila" x="712" y="224" width="210" height="102" rx="8"/>
+      <text class="t" x="726" y="250">Fila de explicações</text>
+      <text class="t" x="726" y="268">pendentes</text>
+      <text x="726" y="292">Retém as solicitações</text>
+      <text x="726" y="310">até o explicador atendê-las.</text>
+
+      <path class="ligacao" d="M922,275 H970" marker-end="url(#ponta)"/>
+
+      <rect class="caixa expl" x="972" y="224" width="180" height="102" rx="8"/>
+      <text class="t" x="986" y="250">Processo</text>
+      <text class="t" x="986" y="268">explicador</text>
+      <text class="marca" x="1138" y="250" text-anchor="end">t₄</text>
+      <text x="986" y="292">Gera as explicações</text>
+      <text x="986" y="310">em outro núcleo.</text>
+    </svg>
+    <div class="crisp" style="margin-top: 1.25rem">
+      <p class="rotulo">Processo de desenvolvimento CRISP-DM <span class="cit">(CHAPMAN et al., 2000)</span></p>
+      <ol>
+        <li>Entendimento do negócio</li>
+        <li>Entendimento dos dados</li>
+        <li>Preparação dos dados</li>
+        <li>Modelagem</li>
+        <li>Avaliação</li>
+        <li class="atual">Implantação<small>NIDS, estratégias, rede emulada e medições sob carga</small></li>
+      </ol>
+    </div>
+  </div>
+</section>
+
 <!-- 9 -->
 <section class="slide" id="ambiente">
   <header>
@@ -525,9 +525,11 @@
       <table class="tabela">
         <thead><tr><th>Medida</th><th class="num">Random Forest</th><th class="num">XGBoost</th></tr></thead>
         <tbody>
+          <tr><th>Acurácia</th><td class="num">0,999194</td><td class="num">0,999746</td></tr>
           <tr><th>Precisão</th><td class="num">0,999974</td><td class="num">0,999881</td></tr>
           <tr><th>Recall</th><td class="num">0,996676</td><td class="num">0,999064</td></tr>
           <tr><th>F1</th><td class="num">0,998322</td><td class="num">0,999472</td></tr>
+          <tr><th>Taxa de falsos positivos</th><td class="num">0,000008</td><td class="num">0,000038</td></tr>
           <tr><th>Falsos negativos</th><td class="num">252</td><td class="num">71</td></tr>
           <tr><th>Falsos positivos</th><td class="num">2</td><td class="num">9</td></tr>
         </tbody>
